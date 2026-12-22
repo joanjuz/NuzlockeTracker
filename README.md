@@ -126,7 +126,7 @@ Las funciones principales se han validado con **Lime3DS en Windows**. La compati
 
 ## OBS
 
-Desde el editor OBS de la aplicación puedes copiar URLs para **Fuentes de navegador** y personalizar sprites, texto y PS. Hay capas para sprites, motes, PS, objetos equipados (nombre o icono), contador de muertes o vidas y un **cementerio** con los Pokémon caídos. Cada subcarpeta de `sprites_personalizados` funciona como un conjunto de sprites que se elige en el editor, y en `objetos/` puedes poner iconos de objetos propios. Detalles en [OBS_OVERLAYS.md](docs/OBS_OVERLAYS.md). Las URL son locales, normalmente en `127.0.0.1` con el puerto elegido por el tracker. Se admite compartir, de manera opcional y controlada, una vista de solo lectura por Radmin VPN.
+Desde el editor OBS de la aplicación puedes copiar URLs para **Fuentes de navegador** y personalizar sprites, texto y PS. Hay capas para sprites, motes, PS, objetos equipados (nombre o icono), contador de muertes o vidas y un **cementerio** con los Pokémon caídos. Cada subcarpeta de `sprites_personalizados` funciona como un conjunto de sprites que se elige en el editor, y en `objetos/` puedes poner iconos de objetos propios. Detalles en [OBS_OVERLAYS.md](docs/OBS_OVERLAYS.md). Las URL son locales y fijas (`http://127.77.87.1:28765`): se pegan en OBS una sola vez. Se admite compartir, de manera opcional y controlada, una vista de solo lectura por Radmin VPN.
 
 Los gráficos OBS HD están cubiertos por pruebas automatizadas; se recomienda verificar el resultado visual real de cada escena, sobre todo las animaciones y el escalado.
 
@@ -158,6 +158,7 @@ Las compilaciones y pruebas se ejecutan en GitHub Actions. El flujo de release g
 - [Notas de la versión v0.24.0](docs/releases/v0.24.0.md)
 - [Instrucciones de escritorio y resolución de problemas](docs/DESKTOP_WINDOWS.md) (incluye documentación histórica)
 - [Compatibilidad Gen6](docs/COMPATIBILIDAD_GEN6.md)
+- [Juegos de DS y Switch](docs/COMPATIBILIDAD_DS_SWITCH.md)
 - [Firma de código del ejecutable](docs/FIRMA_CODIGO.md)
 - [Gráficos OBS HD](docs/OBS_HD_CUSTOM_SPRITES.md)
 - [Soul Link Companion](docs/SOULLINK_COMPANION.md)
