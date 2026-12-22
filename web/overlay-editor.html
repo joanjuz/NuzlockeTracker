@@ -12,9 +12,10 @@
 <section class="panel"><h2>Fuentes para OBS</h2><p>Las fuentes de sprites, motes, PS y muertes o vidas son independientes: puedes moverlas donde quieras. También puedes usar <strong>un único Pokémon</strong> por fuente.</p>
 <div class="share-tools">
 <strong>Dirección para las fuentes</strong>
-<label>Usar enlaces de<select id="link-target"><option value="local">Esta computadora (127.0.0.1)</option><option value="vpn">Compartir por Radmin VPN</option></select></label>
+<label>Usar enlaces de<select id="link-target"><option value="local">Esta computadora (dirección fija)</option><option value="vpn">Compartir por Radmin VPN</option></select></label>
 <label>Mi dirección IPv4 de Radmin VPN<input id="share-ip" type="text" inputmode="decimal" placeholder="Ejemplo: 26.10.20.30" autocomplete="off"></label>
 <div class="share-buttons"><button id="share-enable" type="button">Activar / actualizar IP</button><button id="share-disable" type="button" class="secondary">Desactivar</button></div>
+<p id="address-status" role="status"></p>
 <p id="share-status" role="status">El acceso remoto está apagado.</p>
 <p>Usa la IP de <strong>tu propia computadora</strong> en Radmin VPN, no la del compañero. Se comparten sprites, motes, objetos, datos, PS, estadísticas y el contador de muertes o vidas. No abre los controles del tracker.</p>
 </div>

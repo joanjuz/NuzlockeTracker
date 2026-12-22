@@ -100,10 +100,24 @@
     $('preview-size').textContent='Fuente de '+width+' × '+height+' px'+
       (fit<1?', mostrada al '+Math.round(fit*100)+' % para que quepa.':'.');
   }
+  // This window's own loopback address: it stays the same when the tracker's
+  // port changes. The demo has none and keeps using its current address.
+  let fixedAddress=null;
+  async function loadAddress(){
+    try{
+      const response=await fetch('/api/overlay/address');
+      fixedAddress=response.ok?await response.json():null;
+    }catch(_){fixedAddress=null;}
+    $('address-status').textContent=!fixedAddress?'Estos enlaces pueden cambiar al reiniciar.':fixedAddress.ready
+      ?'Los enlaces de esta computadora no cambian: solo tienes que pegarlos en OBS una vez.'
+      :'Otro programa ocupa la dirección de OBS. El enlace seguirá siendo el mismo y se activará cuando quede libre.';
+    if(fixedAddress&&!fixedAddress.ready)setTimeout(loadAddress,5000);
+    setupLinks();
+  }
   function setupLinks(){
     const slot=$('slot').value,container=$('links');container.replaceChildren();
     const remote=$('link-target').value==='vpn'&&shared.enabled;
-    const base=remote?shared.base_url:location.origin;
+    const base=remote?shared.base_url:fixedAddress?.base_url||location.origin;
     const pinned=$('preset-pin').checked?$('preset-list').value:'';
     for(const [label,layer] of LINKS){
       const url=base+'/overlay?layer='+layer+(slot&&!SINGLE_LAYERS.has(layer)?'&slot='+slot:'')+
@@ -194,7 +208,7 @@
     const status=$('share-status');
     status.textContent=shared.enabled
       ?'Compartiendo solo el overlay en '+shared.base_url+'. Comparte los enlaces VPN con tu compañero.'
-      :'Acceso remoto apagado: únicamente puedes usar las URL de 127.0.0.1.';
+      :shared.warning||'Acceso remoto apagado: tu compañero no puede ver el overlay.';
     $('share-disable').disabled=!shared.enabled;
     setupLinks();
   }
@@ -545,6 +559,7 @@
       try{$('share-ip').value=shared.ip||localStorage.getItem('progressive-obs-vpn-ip')||''}catch(_){}
       $('link-target').value=shared.enabled?'vpn':'local';
       displayShare();
+      await loadAddress();
       defaultConfig=await(await fetch('/api/overlay/defaults')).json();
       fill(current);say('Listo · los cambios se guardan automáticamente');
       await loadPresets();

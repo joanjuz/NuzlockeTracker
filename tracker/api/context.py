@@ -30,6 +30,7 @@ class ApiContext:
     updates: Any = None
     sprites: Any = None      # static.SpriteStore (avisos Soul Link)
     item_icons: Any = None   # tracker.item_sprites.ItemSprites o None
+    obs_address: Any = None  # server.FixedOverlayAddress o None (demo, VPN)
     layout: Any = None       # PartyLayoutExporter (sprites del cementerio) o None
 
     def fields(self, *keys):

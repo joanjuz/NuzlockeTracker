@@ -124,7 +124,7 @@ class TrackerRequestHandler(BaseHTTPRequestHandler):
 
 def make_handler(service, token, companion=None, profile='principal', overlay=None,
                  share=None, remote_only=False, sprite_cache=None, profiles=None,
-                 updates=None, layout=None):
+                 updates=None, layout=None, obs_address=None):
     sprite_dir = Path(sprite_cache) if sprite_cache is not None else None
     item_icons = None
     if sprite_dir is not None:
@@ -138,7 +138,8 @@ def make_handler(service, token, companion=None, profile='principal', overlay=No
     ctx = ApiContext(
         service=service, token=token, companion=companion, profile=profile,
         overlay=overlay, share=share, remote_only=remote_only, profiles=profiles,
-        updates=updates, sprites=SpriteStore(sprite_dir), item_icons=item_icons, layout=layout)
+        updates=updates, sprites=SpriteStore(sprite_dir), item_icons=item_icons, layout=layout,
+        obs_address=obs_address)
 
     class Handler(TrackerRequestHandler):
         pass
