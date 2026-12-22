@@ -41,7 +41,15 @@ def session(req, _match):
     ctx = req.ctx
     service = ctx.service
     req.reply(200, {'token': ctx.token, 'version': __version__, 'profile': ctx.profile,
-                    'saved_connection': service.config if service.snapshot().get('session_saved') else None})
+                    'saved_connection': saved_connection(service)})
+
+
+def saved_connection(service):
+    """Game and mode for the form. The PID stays out: it belongs to one run of the emulator."""
+    config = getattr(service, 'config', None)
+    if not config or not service.snapshot().get('session_saved'):
+        return None
+    return {key: config[key] for key in ('game', 'mode', 'port') if key in config}
 
 
 def processes(req, _match):

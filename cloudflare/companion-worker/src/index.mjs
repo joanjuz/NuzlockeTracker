@@ -1,6 +1,16 @@
 /** Soul Link companion snapshots. Only HTTPS bearer-token requests; no public reads. */
 const GEN6_GAMES = new Set(['Pokémon X 1.0', 'Pokémon Y 1.0', 'Omega Ruby 1.0', 'Alpha Sapphire 1.0']);
-const GAMES = new Set([...GEN6_GAMES, 'Ultra Sun 1.0', 'Ultra Moon 1.0']);
+// [boxes, National Dex]; must match tracker/profiles.py.
+const LIMITS = new Map([
+  ...[...GEN6_GAMES].map(game => [game, [31, 721]]),
+  ...['Ultra Sun 1.0', 'Ultra Moon 1.0'].map(game => [game, [32, 807]]),
+  ...['Pokémon Diamond', 'Pokémon Pearl', 'Pokémon Platinum', 'Renegade Platinum', 'Pokémon HeartGold',
+    'Pokémon SoulSilver', 'Sacred Gold'].map(game => [game, [18, 493]]),
+  ...['Pokémon Black', 'Pokémon White', 'Pokémon Black 2', 'Pokémon White 2', 'Volt White 2'].map(game => [game, [24, 649]]),
+  ...['Pokémon Sword', 'Pokémon Shield'].map(game => [game, [32, 898]]),
+  ...['Brilliant Diamond', 'Shining Pearl'].map(game => [game, [40, 493]])
+]);
+const GAMES = new Set(LIMITS.keys());
 const MAX_SNAPSHOT = 700000;
 const safeHeaders = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -102,13 +112,12 @@ function progressOK(progress, validPokemon) {
 function snapshotOK(s, game) {
   if (!s || typeof s !== 'object' || Array.isArray(s) || s.schema_version !== 1 || s.game !== game || !GAMES.has(game))
     return false;
-  const maxBoxes = GEN6_GAMES.has(game) ? 31 : 32;
-  const maxSpecies = GEN6_GAMES.has(game) ? 721 : 807;
+  const [maxBoxes, maxSpecies] = LIMITS.get(game);
   const validPokemon = p => pokemonOK(p, maxSpecies);
   if (!Array.isArray(s.party) || s.party.length !== 6 || !s.party.every(validPokemon)) return false;
   if (!s.boxes || typeof s.boxes !== 'object' || Array.isArray(s.boxes)) return false;
   const keys = Object.keys(s.boxes);
-  if (keys.length > maxBoxes || !keys.every(k => /^(?:[1-9]|[12]\d|3[012])$/.test(k) && Number(k) <= maxBoxes && Array.isArray(s.boxes[k]) && s.boxes[k].length === 30 && s.boxes[k].every(validPokemon))) return false;
+  if (keys.length > maxBoxes || !keys.every(k => /^(?:[1-9]|[1-3]\d|40)$/.test(k) && Number(k) <= maxBoxes && Array.isArray(s.boxes[k]) && s.boxes[k].length === 30 && s.boxes[k].every(validPokemon))) return false;
   if (!progressOK(s.progress, validPokemon)) return false;
   return typeof s.battle_hp === 'boolean';
 }

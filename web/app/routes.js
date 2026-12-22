@@ -72,8 +72,7 @@ function routeFootprint(p,kind){
 function renderPlaces(){
   if(!state)return;
   const query=normalize($('route-search').value||'').trim();
-  const family=gameFamily(state.game);
-  const versions=family==='xy'?[24,25]:family==='oras'?[26,27]:[30,31,32,33];
+  const {versions}=familyInfo(state.game);
   const entries=[...state.party,...Object.values(state.boxes||{}).flat(),
     ...Object.values(state.progress?.deaths||{}).map(d=>d?.pokemon)];
   const active=new Map();

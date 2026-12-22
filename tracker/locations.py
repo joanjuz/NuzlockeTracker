@@ -1,5 +1,6 @@
 """Offline Gen7 encounter-location names from PKHeX's Spanish resources."""
 from pathlib import Path
+from .multigen.reference import location_name as multigen_location_name
 DATA=Path(__file__).resolve().parent.parent/'data'
 TABLES={generation:{bank:(DATA/f'Locations{generation}_{bank}.txt').read_text(encoding='utf-8-sig').splitlines() for bank in (0,30000,40000,60000)} for generation in (6,7)}
 def location_name(location,origin_version=33):
@@ -10,6 +11,8 @@ def location_name(location,origin_version=33):
     elif origin_version in (30,31,32,33):
         generation=7
     else:
+        name=multigen_location_name(location,origin_version)
+        if name is not None:return name
         return f'Lugar ID {location} · juego de origen {origin_version}'
     bank=next((b for b in (60000,40000,30000) if location>=b),0);index=location-bank
     names=TABLES[generation][bank]

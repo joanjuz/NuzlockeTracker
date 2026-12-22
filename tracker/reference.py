@@ -2,6 +2,8 @@
 import copy,json
 from pathlib import Path
 from .species_reference import SpeciesReference
+from .multigen import reference as multigen
+from .multigen.games import GAMES as MULTIGEN_GAMES
 DATA=Path(__file__).resolve().parent.parent/'data'
 ROUTE_PROFILES={
     'Ultra Moon 1.0':('Routes_UltraMoon.json','ultra-moon-1.0'),
@@ -45,6 +47,7 @@ class ReferenceData:
                 'item_id':p['item_id'],'source':'Simulación mega · '+source,'reference_only':imported is None}
     def move(self,id,catalog):
         result=copy.deepcopy(self.moves.get(str(id)))
+        if result is None:result=multigen.move(id)
         if result is None:raise ValueError('Movimiento fuera del catálogo USUM.')
         custom=catalog.metadata('moves',id)
         if custom:
@@ -60,6 +63,7 @@ class ReferenceData:
             if imported is not None:result.update(imported)
         return result
     def routes(self,game):
+        if game in MULTIGEN_GAMES:return multigen.routes(MULTIGEN_GAMES[game])
         if game not in ROUTE_PROFILES:return {'schema_version':1,'game':game,'routes':[]}
         filename,game_key=ROUTE_PROFILES[game]
         result=json.loads((DATA/filename).read_text(encoding='utf-8'))
@@ -67,9 +71,18 @@ class ReferenceData:
         result['game_key']=game_key
         return result
 
+    def types_label(self):
+        game=self.game_provider() if self.game_provider is not None else None
+        return 'Referencia '+multigen.LABELS[multigen.TABLES[game]] if game in MULTIGEN_GAMES else 'Referencia USUM'
+
     def pokemon_types(self,species,form):
         if self.game_data is not None and self.game_provider is not None:
             from .game_data import TYPE_NAMES
             row=self.game_data.species(species,form,self.game_provider())
             if row is not None:return list(dict.fromkeys(TYPE_NAMES[i] for i in row['types']))
+        game=self.game_provider() if self.game_provider is not None else None
+        if game in MULTIGEN_GAMES:
+            # Exact generation: before Gen6 there is no Fairy type.
+            known=self.species_reference.lookup(species,form,game) or self.species_reference.lookup(species,0,game)
+            if known is not None:return known['types']
         return self.analysis['pokemon'].get(f'{species}:{form}',self.analysis['pokemon'].get(f'{species}:0',[]))

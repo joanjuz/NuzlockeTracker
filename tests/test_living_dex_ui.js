@@ -18,7 +18,7 @@ const ctx={$,
   document:{createElement:tag=>new Node(tag)}
 };
 vm.createContext(ctx);
-require('./ui_shared.js').loadShared(ctx,['list','GAME_FAMILIES','GEN6_GAMES','gameFamily','spriteId']);
+require('./ui_shared.js').loadShared(ctx,['list','GAME_FAMILIES','GEN6_GAMES','gameFamily','FAMILY_INFO','familyInfo','spriteId']);
 vm.runInContext(slice('app/helpers.js','function normalize(','\n'),ctx);
 vm.runInContext(slice('app/boxes.js','function nationalDexLimit(',"\n$('box').onchange"),ctx);
 const mon=(id,name)=>({species_id:id,species:name,nickname:name,

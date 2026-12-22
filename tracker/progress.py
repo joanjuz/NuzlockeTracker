@@ -473,7 +473,7 @@ class RunProgress:
         is proof. A different OT on the incoming Pokémon is additional evidence;
         without it, leave a human decision in the route tile.
         """
-        if (box_count not in (31,32) or not isinstance(boxes,dict)
+        if (box_count not in (18,24,31,32,40) or not isinstance(boxes,dict)
             or set(boxes)!={str(i) for i in range(1,box_count+1)}
             or any(not isinstance(v,list) or len(v)!=30 for v in boxes.values())
             or not isinstance(party,list) or len(party)!=6):

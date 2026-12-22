@@ -29,7 +29,7 @@ const ctx={
  confirm:()=>{throw Error('Nunca pedir confirmación por Muerte')}
 };
 vm.createContext(ctx);
-require('./ui_shared.js').loadShared(ctx,['list','GAME_FAMILIES','gameFamily']);
+require('./ui_shared.js').loadShared(ctx,['list','GAME_FAMILIES','gameFamily','FAMILY_INFO','familyInfo']);
 vm.runInContext(slice('app/routes.js','const ORIGIN_TYPES=',"\n$('route-search').oninput"),ctx);
 // The delegated click handler closes web/app/routes.js.
 vm.runInContext(slice('app/routes.js',"$('places').addEventListener('click'"),ctx);

@@ -54,7 +54,7 @@ def validate_command(service, cmd):
         if type(cmd.get('port', 24689)) is not int or not 1 <= cmd.get('port', 24689) <= 65535:
             raise ValueError('Puerto inválido')
     if action == 'box' and (type(cmd.get('number')) is not int or
-                            not 1 <= cmd['number'] <= (31 if service.profile.generation == 6 else 32)):
+                            not 1 <= cmd['number'] <= service.profile.box_count):
         raise ValueError('Caja inválida para este juego')
     return action
 

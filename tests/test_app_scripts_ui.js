@@ -95,7 +95,7 @@ const settle = async () => { for (let i = 0; i < 10; i++) await new Promise(reso
     assert.notEqual(vm.runInContext('typeof ' + name, ui.ctx), 'undefined', name + ' debe ser global');
   assert.equal(ui.ctx.window.setCompanionView, vm.runInContext('setCompanionView', ui.ctx));
   assert.equal(ui.$('party').children.length, 6, 'Seis tarjetas de equipo');
-  assert.equal(ui.$('box').options.length, 32);
+  assert.equal(ui.$('box').options.length, 40);
   await settle();
   assert.deepEqual(ui.requests.slice(0, 2), ['/api/templates', '/api/session']);
   assert.ok(ui.requests.includes('/api/update'), 'La comprobación de versión arranca con la sesión');

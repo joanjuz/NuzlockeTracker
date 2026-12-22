@@ -9,13 +9,18 @@ from companion.direct import identity, partner
 from tracker.profiles import PROFILES
 from tests.test_companion import Service, state
 
+LIMITS = {4: (18, 493), 5: (24, 649), 6: (31, 721), 7: (32, 807), 8: (32, 898)}
+
+
+def limits(game, profile):
+    return (40, 493) if game in ('Brilliant Diamond', 'Shining Pearl') else LIMITS[profile.generation]
+
 class CompanionGameTests(unittest.TestCase):
     def test_all_supported_games_share_and_restore_generation_boundaries(self):
         for game, profile in PROFILES.items():
             with self.subTest(game=game):
                 current = state(game)
-                last = 31 if profile.generation == 6 else 32
-                highest = 721 if profile.generation == 6 else 807
+                last, highest = limits(game, profile)
                 current['party'][0]['species_id'] = highest
                 current['boxes'] = {str(n): [None] * 30 for n in range(1, last + 1)}
                 result = snapshot(current)
@@ -47,7 +52,7 @@ class CompanionGameTests(unittest.TestCase):
             with self.subTest(game=game), tempfile.TemporaryDirectory() as directory:
                 own, other = Service(), Service()
                 own.current = state(game)
-                count = 31 if profile.generation == 6 else 32
+                count = limits(game, profile)[0]
                 own.current['boxes'] = {str(n): [None]*30 for n in range(1,count+1)}
                 own.current['boxes'][str(count)][0] = dict(own.current['party'][0], nickname='Ultima caja')
                 host = CompanionSync(own, Path(directory)/'host')

@@ -46,11 +46,28 @@ class ServiceMemoryValidationTests(unittest.TestCase):
   with patch('tracker.service.list_emulator_instances',return_value=[{'pid':42,'game_hint':'Ultra Sun 1.0'}]),patch('tracker.service.LimeProcessMemory') as connect:
    with self.assertRaisesRegex(ValueError,'corresponde'):self.service.connect()
   connect.assert_not_called();self.assertIsNone(self.service.reader)
- def test_pid_reuse_rejected_before_connector(self):
-  self.service.config={'game':'Ultra Moon 1.0','mode':'memory','pid':42,'creation_id':'100'}
-  with patch('tracker.service.list_emulator_instances',return_value=[{'pid':42,'game_hint':None,'creation_id':'101'}]),patch('tracker.service.LimeProcessMemory') as connect:
-   with self.assertRaisesRegex(ValueError,'cambió'):self.service.connect()
-  connect.assert_not_called()
+ def choose(self,config,instances):
+  self.service.config={'game':'Ultra Moon 1.0','mode':'memory',**config}
+  self.service.select_process(instances)
+  return self.service.config.get('pid'),self.service.config.get('creation_id')
+ def test_detected_pid_is_dropped_when_the_emulator_restarts(self):
+  saved={'pid':42,'creation_id':'100'}
+  self.assertEqual(self.choose(saved,[{'pid':77,'game_hint':None,'creation_id':'200'}]),(77,'200'))
+  # Windows reused the number for another process: it is a different emulator.
+  self.assertEqual(self.choose(saved,[{'pid':42,'game_hint':None,'creation_id':'101'}]),(42,'101'))
+  self.assertEqual(self.choose(saved,[]),(None,None))
+  self.assertEqual(self.choose({'pid':42,'_pid_hint':True},[{'pid':77,'game_hint':None}]),(77,None))
+ def test_detected_pid_is_kept_while_that_process_lives(self):
+  both=[{'pid':42,'game_hint':None,'creation_id':'100'},{'pid':77,'game_hint':'Ultra Moon 1.0','creation_id':'200'}]
+  self.assertEqual(self.choose({'pid':42,'creation_id':'100'},both),(42,'100'))
+ def test_automatic_choice_uses_the_title_and_refuses_ambiguity(self):
+  sun={'pid':1,'game_hint':'Ultra Sun 1.0'};moon={'pid':2,'game_hint':'Ultra Moon 1.0'};blank={'pid':3,'game_hint':None}
+  self.assertEqual(self.choose({'pid':None},[sun,moon,blank])[0],2)
+  self.assertEqual(self.choose({'pid':None},[sun,blank])[0],3)
+  with self.assertRaisesRegex(ValueError,'corresponde'):self.choose({'pid':None},[sun])
+  with self.assertRaisesRegex(ValueError,'varios'):self.choose({'pid':None},[moon,dict(moon,pid=4)])
+ def test_pid_typed_by_the_user_is_never_replaced(self):
+  self.assertEqual(self.choose({'pid':42},[{'pid':77,'game_hint':'Ultra Moon 1.0'}]),(42,None))
  def test_unknown_title_allowed_and_identity_persisted(self):
   metadata={'pid':42,'creation_id':'123','game_hint':None}
   self.service.config={'game':'Ultra Moon 1.0','mode':'memory'}

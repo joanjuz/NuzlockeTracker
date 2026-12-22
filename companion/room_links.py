@@ -6,13 +6,22 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+from tracker.multigen.games import GAMES as MULTIGEN_GAMES
+from tracker.multigen.reference import TABLES, routes as multigen_routes
 from tracker.reference import ROUTE_PROFILES
 from .snapshot import JSONDict
 
 DATA = Path(__file__).resolve().parent.parent / 'data'
 
 
+# Games of one family share places, so their captures can be linked.
+VERSIONS = {'xy': (24, 25), 'oras': (26, 27), 'alola': (30, 31, 32, 33), 'dp': (10, 11), 'pt': (12,), 'hgss': (7, 8),
+            'bw': (20, 21), 'b2w2': (22, 23), 'swsh': (44, 45), 'bdsp': (48, 49)}
+
+
 def family(game: str) -> str:
+    if game in TABLES:
+        return TABLES[game]
     if game.startswith('Ultra '):
         return 'alola'
     if game.startswith('Pokémon '):
@@ -20,10 +29,13 @@ def family(game: str) -> str:
     return 'oras'
 
 
-@lru_cache(maxsize=6)
+@lru_cache(maxsize=32)
 def routes(game: str) -> dict[int, int]:
-    filename, _ = ROUTE_PROFILES[game]
-    rows = json.loads((DATA / filename).read_text(encoding='utf-8'))['routes']
+    if game in MULTIGEN_GAMES:
+        rows = multigen_routes(MULTIGEN_GAMES[game])['routes']
+    else:
+        filename, _ = ROUTE_PROFILES[game]
+        rows = json.loads((DATA / filename).read_text(encoding='utf-8'))['routes']
     return {location: row['id'] for row in rows for location in row.get('ids', [row['id']])}
 
 
@@ -31,7 +43,7 @@ def captures(game: str, state: JSONDict | None) -> dict[str, set[str]]:
     if state is None:
         return {}
     region = family(game)
-    versions = {'xy': (24, 25), 'oras': (26, 27), 'alola': (30, 31, 32, 33)}[region]
+    versions = VERSIONS[region]
     entries = [(None, p) for p in state['party']]
     entries += [(None, p) for box in state['boxes'].values() for p in box]
     entries += [(key, value['pokemon']) for key, value in state['progress']['deaths'].items()]

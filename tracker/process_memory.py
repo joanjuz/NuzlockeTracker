@@ -64,15 +64,20 @@ def windows_api()->C.WinDLL:
         fn=getattr(api,name);fn.argtypes=args;fn.restype=result
     return api
 
+EMULATORS={'3ds':('lime3ds','azahar','citra'),'ds':('desmume',),'switch':('ryujinx',)}
+FAMILY_NAMES={'3ds':'Lime3DS, Azahar ni Citra','ds':'DeSmuME','switch':'Ryujinx'}
+
+def emulator_family(name:object)->str|None:
+    """Console of an emulator process, by name only; RAM must still validate."""
+    if not isinstance(name,str) or not name.lower().endswith('.exe'):return None
+    return next((family for family,prefixes in EMULATORS.items() if name.lower().startswith(prefixes)),None)
+
 def supported_emulator(name:object)->bool:
     """Process-name discovery only; RAM layout must still validate per emulator."""
-    if not isinstance(name, str):
-        return False
-    value = name.lower()
-    return value.endswith('.exe') and value.startswith(('lime3ds', 'azahar', 'citra'))
+    return emulator_family(name)=='3ds'
 
 
-def list_lime_processes(api:Any)->list[tuple[int,str]]:
+def list_lime_processes(api:Any,families:tuple[str,...]=('3ds',))->list[tuple[int,str]]:
     handle=api.CreateToolhelp32Snapshot(2,0)
     if handle in (None,C.c_void_p(-1).value):raise C.WinError(C.get_last_error())
     entries:list[tuple[int,str]]=[]
@@ -81,7 +86,7 @@ def list_lime_processes(api:Any)->list[tuple[int,str]]:
         success=api.Process32FirstW(handle,C.byref(entry))
         while success:
             name=entry.szExeFile
-            if supported_emulator(name):entries.append((entry.th32ProcessID,name))
+            if emulator_family(name) in families:entries.append((entry.th32ProcessID,name))
             success=api.Process32NextW(handle,C.byref(entry))
     finally:api.CloseHandle(handle)
     return entries
@@ -89,11 +94,11 @@ def list_lime_processes(api:Any)->list[tuple[int,str]]:
 class WindowsProcess:
     # Annotation only: set by the discovery functions after a successful scan.
     discovery_report:Report
-    def __init__(self,pid:int|None=None)->None:
-        self.api:Any=windows_api();processes=list_lime_processes(self.api)
+    def __init__(self,pid:int|None=None,family:str='3ds')->None:
+        self.api:Any=windows_api();processes=list_lime_processes(self.api,(family,))
         if pid is not None:
             processes=[p for p in processes if p[0]==pid]
-        if not processes:raise DiscoveryError('No se encontró Lime3DS, Azahar ni Citra. Abre un emulador y carga la partida.')
+        if not processes:raise DiscoveryError(f'No se encontró {FAMILY_NAMES[family]}. Abre un emulador y carga la partida.')
         if len(processes)>1:raise DiscoveryError('Hay varios emuladores abiertos. Introduce el PID: '+', '.join(str(p[0]) for p in processes))
         self.pid,self.name=processes[0]
         # VirtualQueryEx requires PROCESS_QUERY_INFORMATION (0x0400), while
@@ -127,7 +132,9 @@ class WindowsProcess:
         ok=self.api.ReadProcessMemory(self.handle,C.c_void_p(address),buffer,length,C.byref(received))
         if not ok or received.value!=length:raise DiscoveryError(f'No se pudo leer memoria del proceso (error {C.get_last_error()}).')
         return buffer.raw
-    def regions(self)->Iterator[Region]:
+    def regions(self,images:bool=False)->Iterator[Region]:
+        """``images`` adds the writable data of the executable itself (DeSmuME's RAM)."""
+        kinds=(0x20000,0x40000,0x1000000) if images else (0x20000,0x40000)
         address=0
         while address<0x7fffffffffff:
             info=MemoryInfo()
@@ -135,7 +142,7 @@ class WindowsProcess:
             base,size=info.BaseAddress or 0,info.RegionSize
             if size==0 or base+size<=address:break
             # Committed, readable, no guard; exclude code/image mappings.
-            if info.State==0x1000 and not info.Protect&0x100 and info.Protect&0xff in (2,4,8,32,64,128) and info.Type in (0x20000,0x40000):yield base,size
+            if info.State==0x1000 and not info.Protect&0x100 and info.Protect&0xff in (2,4,8,32,64,128) and info.Type in kinds:yield base,size
             address=base+size
     def alive(self)->bool:
         code=W.DWORD()
@@ -346,6 +353,7 @@ def _scan_dynamic_ram(process:RegionReader,progress:Progress=None,timeout:float=
 def game_hint_from_title(title:str|None)->str|None:
     """A UI hint only: never infer the current game from Pokémon origin data."""
     import unicodedata
+    from .multigen.games import title_hint
     normalized=''.join(c for c in unicodedata.normalize('NFKD',title or '')
                        if not unicodedata.combining(c)).lower()
     for needles,game in (
@@ -355,7 +363,7 @@ def game_hint_from_title(title:str|None)->str|None:
         (('alpha sapphire','zafiro alfa'),'Alpha Sapphire 1.0'),
         (('pokemon x',),'Pokémon X 1.0'),(('pokemon y',),'Pokémon Y 1.0')):
         if any(needle in normalized for needle in needles):return game
-    return None
+    return title_hint(normalized)
 
 
 def window_titles()->dict[int,str]:
@@ -394,18 +402,18 @@ def process_metadata(process:WindowsProcess,titles:dict[int,str]|None=None)->Rep
 def list_emulator_instances()->list[Report]:
     """Read-only enumeration; access-denied entries remain selectable by PID."""
     api=windows_api();titles=window_titles();result:list[Report]=[]
-    for pid,name in list_lime_processes(api):
-        title=titles.get(pid,'')
+    for pid,name in list_lime_processes(api,tuple(EMULATORS)):
+        title=titles.get(pid,'');family=emulator_family(name)
         metadata:Report={'pid':pid,'name':name,'title':title,'creation_id':None,
                   'game_hint':game_hint_from_title(title)}
         process:WindowsProcess|None=None
         try:
-            process=WindowsProcess(pid)
+            process=WindowsProcess(pid,family or '3ds')
             metadata=process_metadata(process,titles)
         except (DiscoveryError,OSError):pass
         finally:
             if process is not None:process.close()
-        result.append(metadata)
+        result.append(dict(metadata,family=family))
     return result
 
 

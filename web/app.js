@@ -5,13 +5,14 @@ function renderScreen(next){
 state=next;
 $('game-name').textContent=state.game.replace(' 1.0','');
 const gen6=GEN6_GAMES.includes(state.game);
-const region=gen6?(state.game.startsWith('Pokémon')?'Kalos':'Hoenn'):'Alola';
-$('game-region').textContent=region+' · versión 1.0'+(gen6?' (experimental)':'');
+const info=familyInfo(state.game),region=info.region,portable=!info.console;
+$('game-region').textContent=region+(portable?' · versión 1.0'+(gen6?' (experimental)':''):' · '+info.console);
 $('places-heading').textContent='Rutas de '+region;
 $('route-intro').textContent='Sin menús desplegables. Marca «Fósil» junto a «Muerte». '
-  +'Los intercambios se identifican con lecturas completas de '+(gen6?'31':'32')
+  +'Los intercambios se identifican con lecturas completas de '+info.boxes
   +' cajas; «Intercambiado» queda bajo MISS en rutas vacías.';
-$('analysis-source-note').textContent=gen6?
+$('analysis-source-note').textContent=!portable?
+  'Tipos y estadísticas del juego original; los movimientos usan valores USUM y la tabla de tipos actual. Un ROM hack puede cambiarlos.':gen6?
   'Análisis aproximado con referencias USUM: confirmar habilidades, movimientos y formas en Gen6 antes de usarlo para decisiones.':
   state.game_data?.active?'Definitive Game Data y referencias USUM · Los registros ausentes usan CSV o referencia; no se simulan parches de combate.':
   'Referencia USUM · Puede variar con el randomizer.';
@@ -20,11 +21,11 @@ $('box').disabled=$('living-dex').checked;
 $('global').disabled=$('living-dex').checked;
 $('living-dex-sprites').disabled=!$('living-dex').checked;
 $('open-companion').disabled=gen6;
-const totalBoxes=gen6?31:32;
+const totalBoxes=info.boxes;
 if($('box').options?.length>=32){
-  $('box').options[31].hidden=gen6;$('box').options[31].disabled=gen6;
+  for(let i=17;i<$('box').options.length;i++)$('box').options[i].hidden=$('box').options[i].disabled=i>=totalBoxes;
 }
-if(gen6&&Number($('box').value)>31)$('box').value='1';
+if(Number($('box').value)>totalBoxes)$('box').value='1';
 $('game').disabled=Boolean(state.demo)||companionView;
 if(routeGame!==state.game){routeGame=state.game;placeSignature='';}
 routeCatalog=routeCatalogFor(state.game);
@@ -38,7 +39,7 @@ $('demo-tools').hidden=!state.demo;
 if(state.demo){$('demo-scenario').value=state.demo_scenario;$('box').value=state.selected_box;}
 renderConnectionStatus(state);
 renderPartyCards(state);
-$('scan-status').textContent=gen6?gen6ScanStatus(state):gen7ScanStatus(state);
+$('scan-status').textContent=!portable?multigenScanStatus(state):gen6?gen6ScanStatus(state):gen7ScanStatus(state);
 $('cancel').hidden=companionView||!state.scan.active;
 refreshOpenDetail(state);
 }
@@ -76,11 +77,10 @@ function subscribe(){
 function applySavedConnection(saved){
   $('game').value=saved.game;
   $('mode').value=saved.mode;
-  $('pid').value=saved.pid??'';
+  $('pid').value='';
   $('port').value=saved.port??24689;
   $('port-label').hidden=saved.mode!=='gdb';
-  $('saved-session-status').textContent='Sesión guardada · '+saved.game+' · conexión automática al iniciar'
-    +(saved.pid?' · PID '+saved.pid:'');
+  $('saved-session-status').textContent='Sesión guardada · '+saved.game+' · conexión automática al iniciar';
 }
 async function start(){
   try{

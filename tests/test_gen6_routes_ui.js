@@ -27,7 +27,7 @@ const ctx={
  document:{createElement:()=>new Node()}
 };
 vm.createContext(ctx);
-require('./ui_shared.js').loadShared(ctx,['list','GAME_FAMILIES','gameFamily']);
+require('./ui_shared.js').loadShared(ctx,['list','GAME_FAMILIES','gameFamily','FAMILY_INFO','familyInfo']);
 vm.runInContext(slice('app/routes.js','const ORIGIN_TYPES=',"\n$('route-search').oninput"),ctx);
 ctx.renderPlaces();
 let out=$('places').children[0].innerHTML;
@@ -48,7 +48,7 @@ assert.match(out,/data-route-death="27:154"/);
 assert.match(out,/data-route-miss="204"/);
 assert.doesNotMatch(out,/data-route-death="24:151"/);
 assert.equal($('places-count').textContent,'1 / 92 zonas con historial');
-assert.match(script,/const versions=/);
+assert.match(script,/const \{versions\}=familyInfo\(state\.game\)/);
 assert.match(script,/versions\.flatMap/);
 assert.match(script,/versions\.some/);
 assert.doesNotMatch(html,/id="refresh-boxes"/);

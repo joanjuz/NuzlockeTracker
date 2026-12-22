@@ -217,8 +217,8 @@ ROUTE_MARK_FIELDS = ('species_id', 'species', 'nickname', 'origin_version',
 
 def _species_limits(game: str) -> tuple[int, int]:
     """(max_boxes, max_species) for the game's generation."""
-    generation = PROFILES[game].generation
-    return (31, 721) if generation == 6 else (32, 807)
+    profile = PROFILES[game]
+    return profile.box_count, profile.max_species
 
 
 def _party(state: JSONDict) -> list[Any]:

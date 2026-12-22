@@ -9,7 +9,8 @@ import time
 from collections.abc import Callable
 
 from .room import MAX_ROOM_BYTES, OFFLINE_SECONDS, Room, digest, member_identity, room_view, sequence
-from .room_links import captures, family, links, routes
+from tracker.profiles import PROFILES
+from .room_links import VERSIONS, captures, family, links, routes
 from .snapshot import JSONDict, shared_state, safe_text
 
 PROTOCOL = 3
@@ -65,7 +66,7 @@ def minimal_soul(value: object, game: str, chosen: dict[str, str]) -> JSONDict:
     if not isinstance(records, dict) or len(records) > 200 or not isinstance(missed, list) or len(missed) > 200:
         raise ValueError('Capturas Soul Link inválidas')
     result: JSONDict = {'captures': {}, 'missed_routes': []}
-    versions = {'xy': (24, 25), 'oras': (26, 27), 'alola': (30, 31, 32, 33)}[family(game)]
+    versions = VERSIONS[family(game)]
     for route, record in records.items():
         if not isinstance(record, dict) or route not in chosen or record.get('key') != chosen[route]:
             raise ValueError('Captura no enlazada')
@@ -73,7 +74,7 @@ def minimal_soul(value: object, game: str, chosen: dict[str, str]) -> JSONDict:
         if not isinstance(mon, dict) or any(type(mon.get(k)) is not int for k in
                                           ('species_id', 'origin_version', 'encryption_constant', 'met_location_id')):
             raise ValueError('Identidad de captura inválida')
-        if (not 1 <= mon['species_id'] <= (807 if family(game) == 'alola' else 721)
+        if (not 1 <= mon['species_id'] <= PROFILES[game].max_species
                 or mon['origin_version'] not in versions or not 0 <= mon['encryption_constant'] <= 0xffffffff
                 or f"{mon['origin_version']}:{mon['encryption_constant']}" != record['key']
                 or f"{family(game)}:{routes(game).get(mon['met_location_id'])}" != route
