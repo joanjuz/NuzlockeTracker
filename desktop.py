@@ -17,7 +17,7 @@ from urllib.request import urlopen
 import secrets
 
 from companion.sync import CompanionSync
-from server import make_handler, runtime_directory, RemoteOverlayShare, TrackerHTTPServer
+from server import make_handler, runtime_directory, FixedOverlayAddress, RemoteOverlayShare, TrackerHTTPServer
 from tracker.service import TrackerService
 from tracker.layout_export import PartyLayoutExporter, layout_directory
 from tracker.overlay import OverlayManager
@@ -154,6 +154,10 @@ class LocalBackend:
         self.layout = None
         self.overlay = None
         self.remote_share = None
+        # Per window, not per run: switching runs keeps the OBS address.
+        window = 1 if self.slot_profile == 'principal' else 2
+        self.window_dir = base / 'obs' / f'ventana-{window}'
+        self.obs_address = FixedOverlayAddress(window)
         self.service = None
         self.companion = None
         self.server = None
@@ -188,6 +192,8 @@ class LocalBackend:
         self.http_thread = threading.Thread(target=self.server.serve_forever,
                                              name='tracker-http', daemon=True)
         self.http_thread.start()
+        self.obs_address.start(handler)
+        self.remote_share.restore()
         self.updates.start()
         return self
 
@@ -195,7 +201,13 @@ class LocalBackend:
         return make_handler(self.service, self.token, self.companion,
                             profile=self.profile, overlay=self.overlay,
                             share=self.remote_share, sprite_cache=self.sprite_cache,
-                            profiles=self, updates=self.updates, layout=self.layout)
+                            profiles=self, updates=self.updates, layout=self.layout,
+                            obs_address=self.obs_address)
+
+    def _publish_handler(self):
+        handler = self._handler()
+        self.server.RequestHandlerClass = handler
+        self.obs_address.set_handler(handler)
 
     def _start_services(self):
         if self.profile == 'principal':
@@ -205,7 +217,7 @@ class LocalBackend:
         self.overlay = OverlayManager(self.service, self.runtime, self.layout_path,custom_dir=self.custom_dir)
         self.remote_share = RemoteOverlayShare(
             self.service, self.overlay, preferred_port=8767 if self.slot_profile == 'principal' else 8768,
-            sprite_cache=self.sprite_cache)
+            sprite_cache=self.sprite_cache, memory=self.window_dir / 'vpn.json')
         self.worker = threading.Thread(target=self.service.run,
                                         name='tracker-memory', daemon=True)
         self.worker.start()
@@ -240,7 +252,7 @@ class LocalBackend:
                 if self.service.stop.is_set():
                     self._stop_services()
                     self._start_services()
-                    self.server.RequestHandlerClass = self._handler()
+                    self._publish_handler()
                 return self.profiles_status()
             # Never disconnect the current game if another window owns the target.
             lock = acquire_profile_lock(self.lock_home, ident)
@@ -263,7 +275,7 @@ class LocalBackend:
                 self.runtime, self.profile = runtime, ident
                 self.profile_lock = lock
                 self._start_services()
-                self.server.RequestHandlerClass = self._handler()
+                self._publish_handler()
             except Exception:
                 # Keep the current run recoverable after a failed target startup.
                 # Do not release its lock or restart a service until all target
@@ -273,7 +285,8 @@ class LocalBackend:
                 self.runtime, self.profile = previous_runtime, previous_profile
                 self.profile_lock = previous_lock
                 self._start_services()
-                self.server.RequestHandlerClass = self._handler()
+                self._publish_handler()
+                self._restore_share(shared.get('ip') or '', shared.get('port'))
                 raise
             self.profile_lock = lock
             if previous_lock:
@@ -282,7 +295,10 @@ class LocalBackend:
             return self.profiles_status()
 
     def _restore_share(self, ip, port=None):
-        if not ip or not self.remote_share:
+        if not self.remote_share:
+            return
+        if not ip:
+            self.remote_share.restore()  # Still waiting for its VPN address.
             return
         # Same port first, so existing OBS VPN sources keep their address.
         if type(port) is int and 0 < port < 65536:
@@ -316,6 +332,7 @@ class LocalBackend:
 
     def close(self):
         self.updates.close()
+        self.obs_address.close()
         self._stop_services()
         if self.server:
             if self.http_thread and self.http_thread.is_alive():

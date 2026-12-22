@@ -24,6 +24,8 @@ from .gen7_pc import Gen7BoxProbe
 from .gen6_memory_scan import search_pc_memory
 from .templates import TemplateManager
 from .game_data import GameDataManager, TYPE_NAMES, STAT_KEYS, SOURCE as GAME_DATA_SOURCE
+from .multigen.games import compatible
+from .multigen.readers import open_reader
 from . import diaglog
 
 LOG=diaglog.get('service')
@@ -59,14 +61,14 @@ class TrackerService:
                 saved=json.loads(self.output.read_text(encoding='utf-8'))
                 if isinstance(saved,dict) and saved.get('game') in PROFILES and isinstance(saved.get('boxes'),dict):
                     boxes=saved['boxes']
-                    if len(boxes)<=32 and all(isinstance(k,str) and k.isdigit() and 1<=int(k)<=32 and isinstance(v,list) and len(v)==30 and all(m is None or isinstance(m,dict) for m in v) for k,v in boxes.items()):
+                    if len(boxes)<=40 and all(isinstance(k,str) and k.isdigit() and 1<=int(k)<=40 and isinstance(v,list) and len(v)==30 and all(m is None or isinstance(m,dict) for m in v) for k,v in boxes.items()):
                         self.state['game']=saved['game']
                         self.state['boxes']=copy.deepcopy(boxes)
                         party=saved.get('party')
-                        if isinstance(party,list) and len(party)==6 and all(mon is None or isinstance(mon,dict) and type(mon.get('species_id')) is int and 1<=mon['species_id']<=807 for mon in party):
+                        if isinstance(party,list) and len(party)==6 and all(mon is None or isinstance(mon,dict) and type(mon.get('species_id')) is int and 1<=mon['species_id']<=1025 for mon in party):
                             self.state['party']=copy.deepcopy(party)
                         self.state['box_verified']=saved.get('box_verified') is True
-                        if type(saved.get('selected_box')) is int and 1<=saved['selected_box']<=32:
+                        if type(saved.get('selected_box')) is int and 1<=saved['selected_box']<=40:
                             self.state['selected_box']=saved['selected_box']
         # A damaged local cache must never prevent the tracker from starting.
             except (OSError,ValueError,TypeError):
@@ -87,6 +89,8 @@ class TrackerService:
                 saved=json.loads(self.session_path.read_text(encoding='utf-8'))
                 if saved.get('schema_version')==1:
                     self.config=self.valid_connection(saved.get('connection'))
+                    # Only a hint: that emulator may have been closed since.
+                    self.config['_pid_hint']=True
             except (OSError, ValueError, AttributeError):
                 pass
         self.state['session_saved']=self.session_path.is_file() and self.config is not None
@@ -107,7 +111,7 @@ class TrackerService:
     def progress_suffix(game):
         if game=='Ultra Moon 1.0':return ''
         if game=='Ultra Sun 1.0':return '-ultra-sun'
-        if game in GEN6_GAMES:
+        if game in GEN6_GAMES or game in PROFILES and PROFILES[game].family!='3ds':
             import re
             return '-'+re.sub(r'[^a-z0-9]+','-',game.casefold()).strip('-')
         raise ValueError('Juego fuera de los perfiles conocidos')
@@ -156,7 +160,7 @@ class TrackerService:
         data['base_stats']=template if template is not None else fallback['base_stats'] if fallback else None
         if type(species) is int:
             data['types']=self.catalog.metadata('species',species).get('types',self.reference.pokemon_types(species,p.get('form',0)))
-            data['type_source']='Catálogo ROM' if self.catalog.metadata('species',species).get('types') else 'Referencia USUM'
+            data['type_source']='Catálogo ROM' if self.catalog.metadata('species',species).get('types') else self.reference.types_label()
             data['species']=self.catalog.name('species',species)
         if 'ability_id' in p:data['ability']=self.catalog.name('abilities',p['ability_id'])
         if imported is not None:
@@ -391,7 +395,7 @@ class TrackerService:
                 self.progress.remember(changes.get('party',self.state['party']),
                                        changes.get('boxes',self.state['boxes']))
             scan=changes.get('scan')
-            box_count=31 if self.profile.generation==6 else 32
+            box_count=self.profile.box_count
             if (isinstance(scan,dict) and scan.get('active') is False
                 and scan.get('completed')==box_count and changes.get('box_verified') is True
                 and self.scan_verified==set(range(1,box_count+1))
@@ -460,7 +464,7 @@ class TrackerService:
     def enrich(self,p):
         if p is None:return None
         p=dict(p);p['types']=self.catalog.metadata('species',p['species_id']).get('types',self.reference.pokemon_types(p['species_id'],p.get('form',0)))
-        p['type_source']='Catálogo ROM' if self.catalog.metadata('species',p['species_id']).get('types') else 'Referencia USUM'
+        p['type_source']='Catálogo ROM' if self.catalog.metadata('species',p['species_id']).get('types') else self.reference.types_label()
         p['analysis_moves']=[self.reference.move(m,self.catalog) if m else None for m in p['moves']]
         p['species']=self.catalog.name('species',p['species_id'])
         p['ability']=self.catalog.name('abilities',p['ability_id']);p['item']=self.catalog.name('items',p['item_id'])
@@ -479,11 +483,41 @@ class TrackerService:
                 raise ValueError('No se pudo verificar la identidad del emulador. Selecciona el proceso de nuevo.')
             return
         hint=metadata.get('game_hint')
-        if hint and hint!=self.config['game']:
+        if hint and not compatible(self.config['game'],hint):
             raise ValueError('El proceso seleccionado corresponde a '+hint+'. Selecciona el juego o proceso correcto.')
         expected=self.config.get('creation_id')
         if expected and metadata.get('creation_id')!=expected:
             raise ValueError('El proceso del emulador cambió. Selecciona el proceso de nuevo.')
+
+    def select_process(self,instances):
+        """Choose the emulator for this attempt and leave it in self.config.
+
+        A PID typed or picked by the user is strict until it connects once. A
+        detected or restored PID is only a hint: it is reused while that very
+        process lives and otherwise dropped, so restarting the emulator (or the
+        tracker) never asks the user to clear it.
+        """
+        pid=self.config.get('pid');identity=self.config.get('creation_id')
+        hinted=bool(identity or self.config.get('_pid_hint'))
+        if pid is not None:
+            current=next((m for m in instances if m['pid']==pid),None)
+            if not hinted:
+                if current:self.validate_process(current)
+                return
+            same=current is not None and (not identity or current.get('creation_id')==identity)
+            if same and compatible(self.config['game'],current.get('game_hint')):return
+        self.config['pid']=None;self.config.pop('creation_id',None)
+        if not instances:return  # The connector explains that no emulator is open.
+        game=self.config['game'];family=PROFILES[game].family
+        # An emulator of another console is never a candidate.
+        instances=[m for m in instances if m.get('family','3ds')==family]
+        if not instances:return
+        matches=[m for m in instances if m.get('game_hint') and compatible(game,m['game_hint'])] or [m for m in instances if not m.get('game_hint')]
+        if not matches:self.validate_process(instances[0])
+        if len(matches)>1:
+            raise ValueError('Hay varios emuladores abiertos que pueden ser tu partida. Elígelo en «Emuladores abiertos» y pulsa Conectar.')
+        self.config['pid']=matches[0]['pid'];self.config['_pid_hint']=True
+        if matches[0].get('creation_id'):self.config['creation_id']=matches[0]['creation_id']
 
     def connect(self):
         self.close_reader()
@@ -491,25 +525,26 @@ class TrackerService:
         if not self.factory and self.config['mode']=='memory':
             try:instances=list_emulator_instances()
             except OSError:instances=[]
-            selected=[m for m in instances if m['pid']==self.config.get('pid')]
-            if not self.config.get('pid') and len(instances)==1:selected=instances
-            if selected:self.validate_process(selected[0])
-            elif self.config.get('creation_id'):
-                raise ValueError('El proceso guardado ya no está disponible. Selecciona el proceso de nuevo.')
+            self.select_process(instances)
         profile=PROFILES[self.config.get('game','Ultra Moon 1.0')]
         if profile.name!=self.profile.name:
+            # The profile changes only once its own history is open: otherwise a
+            # retry would record this game's Pokémon in the previous game's file.
+            self.open_progress(self.progress_suffix(profile.name),profile.name)
             self.profile=profile
-            suffix=self.progress_suffix(profile.name)
-            self.open_progress(suffix,profile.name)
             self.update(game=profile.name,party=[None]*6,boxes={},stale=True)
             self._refresh_game_data()
         self.profile=profile;self.sun_box_base=None;self.gen7_probe=None
         self.scan_next=None;self.scan_verified=set();self.gen6_pending_boxes={};self.gen6_box_failed=False;self.gen6_probe=None;self.gen6_research_done=False
         self.update(connection={'status':'connecting','message':'Localizando RAM…'},stale=True,scan={'active':False,'completed':0})
         mode=self.config['mode']
+        generation=self.config.get('_connection_generation',self.connection_generation)
         if self.factory:self.reader=self.factory(self.config)
+        elif self.profile.family!='3ds':
+            if mode!='memory':raise ValueError('GDB solo está disponible para los juegos de 3DS.')
+            self.reader=open_reader(self.profile.name,self.config.get('pid'),self._cancel_predicate(generation))
+            self.diagnostic={'game':self.profile.name,'process':self.reader.process.name}
         elif mode=='memory':
-            generation=self.config.get('_connection_generation',self.connection_generation)
             # Both USUM games can relocate their party wrappers in Lime3DS.
             # Discover RAM independently of the selected game's display name;
             # selecting Ultra Sun must never be required to read Ultra Moon.
@@ -529,12 +564,12 @@ class TrackerService:
             self.close_reader()
             raise
         if isinstance(metadata,dict):
-            if type(metadata.get('pid')) is int:self.config['pid']=metadata['pid']
+            if type(metadata.get('pid')) is int:self.config['pid']=metadata['pid'];self.config['_pid_hint']=True
             if metadata.get('creation_id'):self.config['creation_id']=metadata['creation_id']
         # Gen6 box addresses are sourced from a third-party plugin, and must
         # pass complete, repeated encrypted PK6 validation before publication.
         # Validate a decoded team before reporting any Gen6 game as connected.
-        if self.profile.generation==6:
+        if self.profile.family=='3ds' and self.profile.generation==6:
             party=decode_party(capture_party(self.reader,self.profile),max_species=721)
             if not any(party):
                 raise ValueError('No se detectó equipo PK6 válido. Abre una partida con al menos un Pokémon y guarda diagnóstico.')
@@ -545,7 +580,7 @@ class TrackerService:
         else:
             self.scan_next=1
             self.next_box_refresh_at=time.monotonic()+180.0
-        self.update(connection={'status':'connected','message':('Gen6 · equipo conectado · 31 cajas con actualización automática' if self.profile.generation==6 else
+        self.update(connection={'status':'connected','message':self._multigen_message() if self.profile.family!='3ds' else ('Gen6 · equipo conectado · 31 cajas con actualización automática' if self.profile.generation==6 else
             'Conectado · '+('Windows sin GDB' if mode=='memory' else 'GDB'))},
             box_verified=False,box_status='pending',
             scan={'active':True,'completed':0})
@@ -562,6 +597,8 @@ class TrackerService:
     # Every access goes through self.reader.read(); nothing is ever written.
     # ------------------------------------------------------------------
     def poll(self) -> None:
+        if self.profile.family!='3ds':
+            self._poll_multigen();return
         party=self._read_party()
         if self.profile.generation==6:
             self._poll_gen6(party)
@@ -585,6 +622,37 @@ class TrackerService:
         except ValueError:
             if self.profile.generation!=6:raise
             return None
+
+    # -- DS and Switch (tracker.multigen) ------------------------------
+    MULTIGEN_BOX_SECONDS=10.0
+    # Changing maps leaves the data unreadable for one or two seconds.
+    MULTIGEN_GRACE_SECONDS=4.0
+
+    def _multigen_message(self)->str:
+        return (f'{self.profile.emulator} · equipo y {self.profile.box_count} cajas'
+                +('' if self.profile.verified else ' · juego sin validar todavía'))
+
+    def _poll_multigen(self)->None:
+        reader=self.reader
+        try:self._read_multigen()
+        except ValueError:
+            # Keep the last reading through a short gap; a longer one is reported.
+            last=getattr(reader,'last_good',None)
+            if last is None or time.monotonic()-last>self.MULTIGEN_GRACE_SECONDS:raise
+        else:reader.last_good=time.monotonic()
+
+    def _read_multigen(self)->None:
+        """The reader validates every Pokémon; boxes are small enough for one pass."""
+        party=self.reader.party()
+        changes:dict[str,Any]={'party':[self.enrich(p) for p in party],'stale':False,'battle_hp':self.reader.in_battle,
+            'connection':{'status':'connected','message':self._multigen_message()}}
+        if self.scan_next is not None:
+            total=self.profile.box_count
+            boxes={str(n):[self.enrich(p) for p in self.reader.box(n)[0]] for n in range(1,total+1)}
+            self.scan_next=None;self.scan_verified=set(range(1,total+1))
+            self.next_box_refresh_at=time.monotonic()+self.MULTIGEN_BOX_SECONDS
+            changes.update(boxes=boxes,box_verified=True,box_status='verified',scan={'active':False,'completed':total})
+        self.update(live_party=True,**changes)
 
     # -- Gen6 X/Y/ORAS -------------------------------------------------
     def _poll_gen6(self,party:Party|None)->None:

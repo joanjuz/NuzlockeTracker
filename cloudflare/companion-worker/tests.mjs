@@ -55,6 +55,18 @@ test('health, rejects unauthorized pair creation and malformed state',async()=>{
 });
 
 
+test('DS and Switch games keep their own box and species limits', async()=>{
+  for (const [game,boxes,dex] of [['Renegade Platinum',18,493],['Volt White 2',24,649],['Pokémon Sword',32,898],['Brilliant Diamond',40,493]]) {
+    const owner=await (await call('/v1/pairs','POST',{name:'Host',game},{'X-Setup-Key':env.CREATE_KEY})).json();
+    const put=(count,species)=>call('/v1/state','PUT',{state:{schema_version:1,game,party:[{species_id:species,nickname:'Ultimo'},null,null,null,null,null],
+      boxes:Object.fromEntries(Array.from({length:count},(_,n)=>[String(n+1),Array(30).fill(null)])),
+      progress:{deaths:{},missed_routes:[]},battle_hp:false}},bearer(owner.token));
+    assert.equal((await put(boxes,dex)).status,200,game);
+    assert.equal((await put(boxes+1,dex)).status,400,game);
+    assert.equal((await put(boxes,dex+1)).status,400,game);
+  }
+});
+
 test('all six games pair and retain generation bounds and member game binding', async()=>{
   const games=['Pokémon X 1.0','Pokémon Y 1.0','Omega Ruby 1.0','Alpha Sapphire 1.0','Ultra Sun 1.0','Ultra Moon 1.0'];
   for (const [index, game] of games.entries()) {

@@ -1,7 +1,7 @@
 'use strict';
 // Boxes, Living Dex and box scan status.
-for(let i=1;i<=32;i++)$('box').add(new Option(`Caja ${i}`,i));
-function nationalDexLimit(game){return GEN6_GAMES.includes(game)?721:807}
+for(let i=1;i<=40;i++)$('box').add(new Option(`Caja ${i}`,i));
+function nationalDexLimit(game){return familyInfo(game).dex}
 function livingDexEntries(boxes,limit){
   const bySpecies=new Map();
   for(const key of Object.keys(boxes||{}).sort((a,b)=>Number(a)-Number(b))){
@@ -28,7 +28,7 @@ function renderBoxes(){
   const number=$('box').value;
   const keys=all?Object.keys(state.boxes).sort((a,b)=>a-b):[number];
   const dexLimit=nationalDexLimit(state.game);
-  const boxCount=dexLimit===721?31:32;
+  const boxCount=familyInfo(state.game).boxes;
   // Only the fields this view draws or searches: avoids serialising whole PK6/PK7 records per message.
   const boxView=k=>{const box=state.boxes[k];return [k,Array.isArray(box)?box.length:-1,list(box).map(p=>p?[p.species_id,p.species,p.nickname,p.ability,p.item,
     p.met_location,p.move_names,p.origin_version,p.encryption_constant]:0)]};
@@ -128,6 +128,11 @@ function gen7ScanStatus(snapshot){
     ?' · Lectura global: '+snapshot.scan.completed+' / 32'
     :snapshot.stale&&count?' · Última lectura guardada (sin conexión)':'';
   return label+count+' / 32 cajas leídas'+cached+progress;
+}
+function multigenScanStatus(snapshot){
+  const total=familyInfo(snapshot.game).boxes,count=Object.keys(snapshot.boxes||{}).length;
+  return count+' / '+total+' cajas leídas'+(snapshot.box_verified?'':' · sin verificar en esta conexión')
+    +(snapshot.stale&&count?' · Última lectura guardada (sin conexión)':'');
 }
 function gen6ScanStatus(snapshot){
   return 'Gen6 experimental: '

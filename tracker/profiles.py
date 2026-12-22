@@ -1,5 +1,6 @@
 """Game profiles are independent of emulator connectors."""
 from dataclasses import dataclass
+from .multigen.games import GAMES as MULTIGEN_GAMES
 
 @dataclass(frozen=True)
 class GameProfile:
@@ -11,6 +12,17 @@ class GameProfile:
     verified: bool = False
     box_address: int = 0x33015AB0
     generation: int = 7
+    family: str = '3ds'
+
+    @property
+    def box_count(self) -> int:
+        if self.family != '3ds': return MULTIGEN_GAMES[self.name].boxes
+        return 31 if self.generation == 6 else 32
+
+    @property
+    def max_species(self) -> int:
+        if self.family != '3ds': return MULTIGEN_GAMES[self.name].max_species
+        return 721 if self.generation == 6 else 807
 
 # Validated by captura1.bin checksums and user confirmation for this ROM.
 # Source: kcblack42/Citra-Tracker-v2/citra-updater.py (getaddresses/read_party).
@@ -46,6 +58,9 @@ ALPHA_SAPPHIRE_10 = GameProfile('Alpha Sapphire 1.0','Citra (experimental)',0x08
 GEN6_GAMES = (POKEMON_X_10.name, POKEMON_Y_10.name, OMEGA_RUBY_10.name, ALPHA_SAPPHIRE_10.name)
 PROFILES = {p.name: p for p in (ULTRA_MOON_10, ULTRA_SUN_10,
                               POKEMON_X_10,POKEMON_Y_10,OMEGA_RUBY_10,ALPHA_SAPPHIRE_10)}
+# DS and Switch: tracker.multigen finds the data, so there are no addresses here.
+PROFILES.update({g.name: GameProfile(g.name, 'DeSmuME' if g.family == 'ds' else 'Ryujinx', 0, 0, 0, g.verified, 0, g.generation, g.family)
+                 for g in MULTIGEN_GAMES.values()})
 BATTLE_CANDIDATES = {
     'battle_runtime': 0x33F7FA44 - 0x3f760d4 - 34 - 496 - 64,
     'wild_party': 0x33F7FA44 - 30000000 + 7008668,

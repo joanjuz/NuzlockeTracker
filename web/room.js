@@ -3,7 +3,7 @@
 // is the only path from a proposal to a local mark_dead command.
 window.PokeJuzRoom = (() => {
   const region = game => game?.startsWith('Ultra ')?'alola':game?.startsWith('Pokémon ')?'xy':'oras';
-  const versions = {alola:[30,31,32,33],xy:[24,25],oras:[26,27]};
+  const versions = {alola:[30,31,32,33],xy:[24,25],oras:[26,27],dp:[10,11],pt:[12],hgss:[7,8],bw:[20,21],b2w2:[22,23],swsh:[44,45],bdsp:[48,49]};
   const keyOf = p => Number.isInteger(p?.encryption_constant)?String(p.origin_version??33)+':'+p.encryption_constant:null;
   function index(member,catalog) {
     const result=new Map(),s=member.state;

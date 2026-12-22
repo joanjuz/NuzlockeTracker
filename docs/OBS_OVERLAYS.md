@@ -4,21 +4,23 @@ Pokémon Tracker hospeda las fuentes de navegador en un servidor local 127.0.0.1
 
 ## Instalar en OBS
 
-En Pokémon Tracker abre **OBS**, utiliza los botones **Copiar** y pega cada URL como **Fuente de navegador**. Los enlaces de la primera ventana utilizan normalmente el puerto 8765, y la segunda usa 8766. Si están ocupados, el editor dará el puerto realmente asignado.
+En Pokémon Tracker abre **OBS**, utiliza los botones **Copiar** y pega cada URL como **Fuente de navegador**. La dirección es **fija**: `http://127.77.87.1:28765` en la primera ventana y `http://127.77.87.2:28765` en la segunda. No depende del puerto que use la aplicación ni de la partida elegida, así que cada fuente se pega una sola vez.
+
+**Si vienes de una versión anterior**, sustituye una vez los enlaces `127.0.0.1:8765` por los nuevos; los antiguos siguen funcionando mientras ese puerto esté libre. Si otro programa ocupara la dirección fija, el editor lo avisa y el tracker la recupera en cuanto quede libre, sin cambiar los enlaces.
 
 | Elementos | Enlace ejemplo |
 | --- | --- |
-| Tres capas | http://127.0.0.1:8765/overlay?layer=all |
-| Seis sprites | http://127.0.0.1:8765/overlay?layer=sprites |
-| Seis motes | http://127.0.0.1:8765/overlay?layer=names |
-| Seis barras | http://127.0.0.1:8765/overlay?layer=hp |
-| Solo mote del Pokémon 1 | http://127.0.0.1:8765/overlay?layer=names&slot=1 |
-| Solo barra del Pokémon 1 | http://127.0.0.1:8765/overlay?layer=hp&slot=1 |
-| Objetos equipados | http://127.0.0.1:8765/overlay?layer=items |
-| Solo objeto del Pokémon 1 | http://127.0.0.1:8765/overlay?layer=items&slot=1 |
-| Cementerio | http://127.0.0.1:8765/overlay?layer=graveyard |
-| Datos (nivel, tipos, shiny, sexo) | http://127.0.0.1:8765/overlay?layer=info |
-| Estadísticas de la partida | http://127.0.0.1:8765/overlay?layer=stats |
+| Tres capas | http://127.77.87.1:28765/overlay?layer=all |
+| Seis sprites | http://127.77.87.1:28765/overlay?layer=sprites |
+| Seis motes | http://127.77.87.1:28765/overlay?layer=names |
+| Seis barras | http://127.77.87.1:28765/overlay?layer=hp |
+| Solo mote del Pokémon 1 | http://127.77.87.1:28765/overlay?layer=names&slot=1 |
+| Solo barra del Pokémon 1 | http://127.77.87.1:28765/overlay?layer=hp&slot=1 |
+| Objetos equipados | http://127.77.87.1:28765/overlay?layer=items |
+| Solo objeto del Pokémon 1 | http://127.77.87.1:28765/overlay?layer=items&slot=1 |
+| Cementerio | http://127.77.87.1:28765/overlay?layer=graveyard |
+| Datos (nivel, tipos, shiny, sexo) | http://127.77.87.1:28765/overlay?layer=info |
+| Estadísticas de la partida | http://127.77.87.1:28765/overlay?layer=stats |
 | Cualquier fuente con un perfil fijo | añade `&preset=Nombre` al enlace |
 
 Cambia el valor slot=1 por cualquier posición entre 1 y 6 para crear **18 elementos independientes** y moverlos donde quieras en OBS. También puedes utilizar solo las tres filas, o la composición completa. El fondo de las fuentes es transparente. Recomendación inicial: 960 × 180 px por fila.
@@ -81,8 +83,8 @@ Por defecto OBS debe estar en la **misma computadora**; una URL con 127.0.0.1 no
 
 1. En la computadora que ejecuta Pokémon Tracker, abre Radmin VPN y localiza **su propia IP IPv4** (ejemplo: `26.10.20.30`). **No escribas la IP del compañero**.
 2. En la pestaña OBS, introdúcela en **Mi dirección IPv4 de Radmin VPN** y pulsa **Activar / actualizar IP**.
-3. En **Usar enlaces de**, escoge **Compartir por Radmin VPN**. Los botones **Copiar** mostrarán las URL reales, por ejemplo: `http://26.10.20.30:8767/overlay?layer=hp`. Si el puerto 8767 ya estaba ocupado se usará otro y aparecerá en la URL; el segundo perfil prefiere 8768.
+3. En **Usar enlaces de**, escoge **Compartir por Radmin VPN**. Los botones **Copiar** mostrarán las URL reales, por ejemplo: `http://26.10.20.30:8767/overlay?layer=hp`. El puerto elegido se conserva para las siguientes sesiones; el segundo perfil prefiere 8768.
 4. El compañero, conectado a **la misma red Radmin VPN**, agrega esa dirección como **Fuente de navegador** en OBS. Si no conecta, comprueba que Windows Firewall permita conexiones entrantes privadas de `PokemonTracker.exe` en ese puerto y que la VPN siga activa.
-5. Para cambiar la IP, escribe la nueva dirección y pulsa **Activar / actualizar IP**. Después copia los enlaces nuevos. Para cortar el acceso pulsa **Desactivar**. Por seguridad el acceso remoto **no se activa automáticamente al reiniciar**.
+5. Para cambiar la IP, escribe la nueva dirección y pulsa **Activar / actualizar IP**. Después copia los enlaces nuevos. Para cortar el acceso pulsa **Desactivar**. Mientras no lo desactives, al reiniciar se vuelve a abrir en **la misma IP y puerto**, y espera si la VPN aún no está conectada.
 
 **Seguridad:** solo se comparte la vista OBS: sprites, motes, porcentajes/PS y ajustes de presentación. No se exponen `/api/session`, cajas, contraseñas, tokens Soul Link, comandos, ni la interfaz de edición. Otros participantes con acceso a esa VPN y a la dirección podrían visualizar el overlay. No expongas este puerto al Internet público ni configures `0.0.0.0`. El tracker debe permanecer abierto. Los PS pueden aparecer antes de las animaciones del emulador. Los sprites GIF pueden requerir refresco según la versión de OBS. ORAS y X/Y siguen fuera del alcance de esta fase.

@@ -1,3 +1,10 @@
+# Sin publicar
+
+- Dirección fija para OBS, independiente del puerto y de la partida; el enlace por Radmin VPN conserva IP y puerto.
+- El emulador se elige automáticamente en cada inicio; el PID guardado ya no aparece.
+- Juegos de DS (DeSmuME), Espada/Escudo y Diamante Brillante/Perla Reluciente (Ryujinx): equipo, cajas, rutas, historial y OBS. [Estado de cada juego](COMPATIBILIDAD_DS_SWITCH.md).
+- Si falla la apertura del historial al cambiar de juego, el reintento ya no puede anotar capturas en el juego anterior.
+
 # 1.6.0 — Análisis avanzado, equipos virtuales y OBS estable
 
 - Galería analítica de cajas con BST, estadísticas base y filtros; referencia sin red con prioridad DGD/CSV.

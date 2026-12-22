@@ -33,7 +33,7 @@ const lines = helpers.split(/\r?\n/).filter(line => line.startsWith('const '));
 const nameOf = line => line.match(/^const ([\w$]+)=/)[1];
 
 // `$` is never loaded: every harness supplies its own fake DOM lookup.
-function loadShared(context, names = ['esc', 'num', 'list', 'GAME_FAMILIES', 'GEN6_GAMES', 'gameFamily', 'spriteId']) {
+function loadShared(context, names = ['esc', 'num', 'list', 'GAME_FAMILIES', 'GEN6_GAMES', 'gameFamily', 'FAMILY_INFO', 'familyInfo', 'spriteId']) {
   for (const name of names) {
     const line = lines.find(item => nameOf(item) === name);
     if (!line) throw Error('Utilidad compartida ausente: ' + name);

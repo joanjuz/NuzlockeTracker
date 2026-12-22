@@ -80,7 +80,7 @@ def sprite_id(mon: object) -> int | None:
     if not isinstance(mon, dict):
         return None
     species = mon.get('species_id')
-    if type(species) is not int or not 1 <= species <= 807 or mon.get('egg'):
+    if type(species) is not int or not 1 <= species <= 1025 or mon.get('egg'):
         return None
     if mon.get('form') == 1 and species in ALOLA_SPRITES:
         return ALOLA_SPRITES[species]

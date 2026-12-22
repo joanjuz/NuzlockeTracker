@@ -113,7 +113,7 @@ function syncBoxAnalysisFacets(entries){
   }
 }
 function boxAnalysisStatus(entries,shown){
-  const gen6=GEN6_GAMES.includes(state.game),total=gen6?31:32;
+  const total=familyInfo(state.game).boxes;
   const read=Array.from({length:total},(_,i)=>state.boxes?.[String(i+1)]).filter(box=>Array.isArray(box)&&box.length===30).length;
   const notes=[`${shown} Pokémon`,`${read} / ${total} cajas leídas`];
   if(read<total)notes.push('faltan cajas por leer: el resultado es parcial');

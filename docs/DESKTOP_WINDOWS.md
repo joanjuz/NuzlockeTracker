@@ -37,8 +37,11 @@ PERFILES, PARTIDAS Y SOUL LINK
   los originales ni sobrescribe datos ya existentes.
 - Si el perfil anterior ya fue creado en %LOCALAPPDATA%, el importador no lo
   reemplaza para prevenir la pérdida de progreso. Haz una copia de seguridad.
-- Cada ventana tiene su propio puerto localhost (127.0.0.1).
-- El emulador puede cambiar de PID tras cerrarse; vuelve a elegirlo en Conexión.
+- Cada ventana tiene su propio puerto localhost (127.0.0.1). OBS usa otra
+  direccion que no cambia: http://127.77.87.1:28765 en la primera ventana y
+  http://127.77.87.2:28765 en la segunda.
+- El emulador se busca solo; elige la ventana si el mismo juego esta abierto
+  dos veces.
 - Opcional: en accesos directos avanzados se admite --profile principal
   o --profile segundo-jugador, pero estos nombres no se muestran en pantalla.
 

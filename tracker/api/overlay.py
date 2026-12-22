@@ -63,6 +63,11 @@ def _png_or_404(req, raw, kind='image/png'):
 
 # --- GET ---------------------------------------------------------------------
 
+def obs_address(req, _match):
+    """Fixed address for the OBS sources of this computer; empty in the demo."""
+    req.reply(200, req.ctx.obs_address.status() if req.ctx.obs_address else {})
+
+
 def share_status(req, _match):
     if req.ctx.share is None or req.ctx.remote_only:
         req.reply(404, {})
@@ -199,6 +204,7 @@ def overlay_import(limit, action):
 # no «Solo lectura OBS» en la VPN, igual que antes de la tabla de rutas.
 ROUTES_GET = [
     exact('/api/overlay/share', share_status, needs_overlay=True),
+    exact('/api/overlay/address', obs_address, needs_overlay=True),
     exact('/api/overlay/public', public_state, remote=True, needs_overlay=True),
     exact('/api/overlay/settings', settings, remote=True, needs_overlay=True),
     exact('/api/overlay/defaults', defaults, needs_overlay=True),

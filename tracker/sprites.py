@@ -20,7 +20,7 @@ class SpriteCache:
             self.pending[species]=self.pool.submit(self.download,species,path)
         return None
     def download(self,species,path):
-        if not 1<=species<=807:raise ValueError('Especie inválida.')
+        if not 1<=species<=1025:raise ValueError('Especie inválida.')
         data=urllib.request.urlopen(f'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{species}.png',timeout=8).read(200000)
         if not data.startswith(b'\x89PNG\r\n\x1a\n'):raise ValueError('Sprite inválido.')
         self.directory.mkdir(parents=True,exist_ok=True)

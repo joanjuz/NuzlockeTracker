@@ -99,3 +99,15 @@ El repositorio de sprites permite descargar sus recursos para aplicaciones;
 se conserva la atribución a PokeAPI y a sus colaboradores. Los personajes e imágenes
 de Pokémon pertenecen a Nintendo, Creatures y GAME FREAK; esta distribución no
 implica patrocinio ni autorización de sus titulares.
+
+## Juegos de DS y Switch
+
+`Multigen_Reference.json` funciona sin conexión y se genera con
+`python tools/build_multigen_reference.py`; cada URL y su SHA-256 figuran en el JSON.
+
+- Estadísticas base, tipos, habilidades y nombres de lugares en español: `kwsch/PKHeX`,
+  mismo commit que `SpeciesReference_Gen6Gen7.json`, carpetas `byte/personal` y
+  `text/locations`. GPL-3.0, conservada en `LICENSE.txt`.
+- Movimientos posteriores a la séptima generación y lugares con Pokémon salvajes de cada
+  versión de DS: `PokeAPI/pokeapi`, mismo commit. BSD-3-Clause, en `LICENSE_PokeAPI.md`.
+- Las rutas de Galar se seleccionan de la lista de lugares de PKHeX.
