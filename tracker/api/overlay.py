@@ -64,11 +64,8 @@ def _png_or_404(req, raw, kind='image/png'):
 # --- GET ---------------------------------------------------------------------
 
 def obs_address(req, _match):
-    """Fixed address for the OBS sources of this computer."""
-    if req.ctx.obs_address is None:
-        req.reply(404, {})
-    else:
-        req.reply(200, req.ctx.obs_address.status())
+    """Fixed address for the OBS sources of this computer; empty in the demo."""
+    req.reply(200, req.ctx.obs_address.status() if req.ctx.obs_address else {})
 
 
 def share_status(req, _match):

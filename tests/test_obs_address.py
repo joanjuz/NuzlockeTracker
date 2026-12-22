@@ -6,11 +6,13 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import server as server_module
 from desktop import LocalBackend
 from server import FixedOverlayAddress, RemoteOverlayShare
+from tracker.api.overlay import obs_address
 
 
 class FixedAddressTests(unittest.TestCase):
@@ -67,6 +69,11 @@ class FixedAddressTests(unittest.TestCase):
             self.assertEqual(session['profile'], created)
         finally:
             backend.close()
+
+    def test_the_demo_answers_without_an_address(self):
+        request = SimpleNamespace(ctx=SimpleNamespace(obs_address=None), reply=Mock())
+        obs_address(request, None)
+        request.reply.assert_called_once_with(200, {})
 
     def test_each_window_has_its_own_address(self):
         self.assertNotEqual(FixedOverlayAddress(1).base_url, FixedOverlayAddress(2).base_url)

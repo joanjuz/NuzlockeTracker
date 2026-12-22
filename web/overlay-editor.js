@@ -105,8 +105,8 @@
   let fixedAddress=null;
   async function loadAddress(){
     try{
-      const response=await fetch('/api/overlay/address');
-      fixedAddress=response.ok?await response.json():null;
+      const address=await(await fetch('/api/overlay/address')).json();
+      fixedAddress=address.base_url?address:null;
     }catch(_){fixedAddress=null;}
     $('address-status').textContent=!fixedAddress?'Estos enlaces pueden cambiar al reiniciar.':fixedAddress.ready
       ?'Los enlaces de esta computadora no cambian: solo tienes que pegarlos en OBS una vez.'
