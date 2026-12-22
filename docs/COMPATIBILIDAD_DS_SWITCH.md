@@ -38,4 +38,4 @@ Escarlata/Púrpura ni Leyendas: Z-A.
   incluyen las zonas exteriores, las cuevas y el pueblo inicial. En Diamante Brillante y
   Perla Reluciente se añaden las cuevas del Subsuelo.
 - **Soul Link:** la conexión directa admite estos juegos si todos usan la misma versión
-  de la aplicación. La conexión por Cloudflare requiere actualizar el Worker.
+  de la aplicación. La conexión por Cloudflare no los admite.

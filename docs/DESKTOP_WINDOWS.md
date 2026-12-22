@@ -1,4 +1,4 @@
-PROGRESSIVE TRACKER v1.6.0 - APLICACION PORTABLE PARA WINDOWS
+PROGRESSIVE TRACKER v1.7.0 - APLICACION PORTABLE PARA WINDOWS
 
 INICIAR
 1. Descarga PokemonTracker-Windows-x64.zip desde el release oficial:
@@ -10,7 +10,7 @@ INICIAR
    ni ejecutar un servidor en la consola: la ventana usa Microsoft Edge WebView2.
 4. La ventana abre directamente con tu sesión guardada, sin selector de jugadores.
    Al abrir una segunda ventana del EXE, se utiliza automáticamente el otro
-   perfil local existente para Soul Link. Si hay dos Lime3DS, conecta cada PID.
+   perfil local existente para Soul Link. Si el mismo juego está abierto dos veces, elige cada ventana.
 5. Requisitos: Windows 10/11 x64, Microsoft Edge WebView2 Runtime instalado.
 
 SOUL LINK (DESDE v1.5.0)
@@ -44,6 +44,12 @@ PERFILES, PARTIDAS Y SOUL LINK
   dos veces.
 - Opcional: en accesos directos avanzados se admite --profile principal
   o --profile segundo-jugador, pero estos nombres no se muestran en pantalla.
+
+NOVEDADES DE v1.7.0
+- Juegos de DS (DeSmuME), Espada/Escudo y Diamante Brillante/Perla Reluciente
+  (Ryujinx). Estado de cada uno en COMPATIBILIDAD_DS_SWITCH.md.
+- Enlaces de OBS fijos y emulador automatico. Al actualizar, copia los enlaces
+  del editor en OBS una ultima vez.
 
 NOVEDADES DE v1.6.0
 - Vista de cajas por tarjetas, BST y estadisticas base con referencia local.

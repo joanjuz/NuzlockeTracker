@@ -3,6 +3,14 @@
 Soul Link permite una sala de hasta cuatro personas con un enlace común y vista
 de partida opcional por jugador. [Guía de Soul Link](docs/SOUL_LINK.md).
 
+## v1.7.0: juegos de DS y Switch, y enlaces de OBS fijos
+
+Lee partidas de DS en DeSmuME y de Espada/Escudo y Diamante Brillante/Perla
+Reluciente en Ryujinx. Los enlaces de OBS ya no cambian y el emulador se busca solo.
+
+[Notas de v1.7.0](docs/releases/v1.7.0.md) ·
+[Estado de cada juego](docs/COMPATIBILIDAD_DS_SWITCH.md).
+
 ## v1.6.0: análisis avanzado, equipos virtuales y OBS estable
 
 Analiza cajas y equipos con tarjetas, estadísticas base y BST incluso sin Internet;
@@ -88,7 +96,7 @@ la distribución publicada se encuentra en GitHub Releases.
 
 **Progressive Tracker** (antes *Pokémon Tracker*) es una aplicación local para Windows que lee los datos de Pokémon desde la memoria del emulador, organiza aventuras Nuzlocke y Soul Link y genera fuentes visuales para OBS.
 
-> **Versión actual:** **v1.6.0**, con análisis avanzado, constructor de equipos virtuales y fuentes OBS de geometría estable; se conserva Soul Link de hasta cuatro jugadores y privacidad individual. La descarga oficial está en GitHub Releases. Es una aplicación **portable**: no hace falta instalar Python ni Node.js.
+> **Versión actual:** **v1.7.0**, con juegos de DS y Switch, enlaces de OBS fijos y emulador automático; se conserva Soul Link de hasta cuatro jugadores y privacidad individual. La descarga oficial está en GitHub Releases. Es una aplicación **portable**: no hace falta instalar Python ni Node.js.
 
 ## Descargar para Windows
 
@@ -97,11 +105,11 @@ la distribución publicada se encuentra en GitHub Releases.
 1. Abre la versión más reciente y, en **Assets**, descarga **`PokemonTracker-Windows-x64.zip`**.
 2. Extrae el ZIP en una carpeta nueva.
 3. Ejecuta **`PokemonTracker.exe`** en Windows 10/11 de 64 bits.
-4. Abre Lime3DS y selecciona juego/PID en **Conexión**.
+4. Abre el juego en Lime3DS, DeSmuME o Ryujinx y elígelo en **Conexión**.
 
 Requiere **Microsoft Edge WebView2 Runtime**. Comprueba la firma Authenticode del EXE; no presupongas que está firmado. **Nunca descargues una ROM desde este proyecto**: no se incluyen juegos ni partidas.
 
-Los datos se conservan en `%LOCALAPPDATA%\PokemonTracker\runtime`. Para actualizar desde v1.5.0, cierra todas las ventanas y respalda esta carpeta. Extrae v1.6.0 en otra carpeta y abre el nuevo EXE: reutiliza tus datos locales. Conserva también sprites e iconos personalizados. El respaldo es privado y puede contener credenciales de Soul Link; no lo publiques. A diferencia de la preview de pruebas, el paquete estable no lleva `TRACKER_PREVIEW.json` y utiliza tu perfil habitual.
+Los datos se conservan en `%LOCALAPPDATA%\PokemonTracker\runtime`. Para actualizar desde v1.6.0, cierra todas las ventanas y respalda esta carpeta. Extrae v1.7.0 en otra carpeta y abre el nuevo EXE: reutiliza tus datos locales. Conserva también sprites e iconos personalizados. El respaldo es privado y puede contener credenciales de Soul Link; no lo publiques. A diferencia de la preview de pruebas, el paquete estable no lleva `TRACKER_PREVIEW.json` y utiliza tu perfil habitual.
 
 ## Juegos compatibles
 
@@ -110,6 +118,8 @@ Los datos se conservan en `%LOCALAPPDATA%\PokemonTracker\runtime`. Para actualiz
 | 6 | Pokémon X / Y | Sí | 31 | Sí |
 | 6 | Pokémon Rubí Omega / Zafiro Alfa | Sí | 31 | Sí |
 | 7 | Pokémon Ultra Sol / Ultra Luna | Sí | 32 | Sí |
+
+También lee juegos de DS (DeSmuME) y Switch (Ryujinx); no todos se han probado con una partida real: [estado de cada juego](docs/COMPATIBILIDAD_DS_SWITCH.md).
 
 Las funciones principales se han validado con **Lime3DS en Windows**. La compatibilidad con Azahar, Citra, otras revisiones y todas las ROM personalizadas no está garantizada.
 
@@ -149,6 +159,7 @@ Las compilaciones y pruebas se ejecutan en GitHub Actions. El flujo de release g
 ## Documentación
 
 - [Instalación de la versión portable](docs/INSTALACION_PORTABLE_WINDOWS.txt)
+- [Notas de la versión v1.7.0](docs/releases/v1.7.0.md)
 - [Notas de la versión v1.6.0](docs/releases/v1.6.0.md)
 - [Notas de la versión v1.5.0](docs/releases/v1.5.0.md)
 - [Notas de la versión v1.2.0](docs/releases/v1.2.0.md)
