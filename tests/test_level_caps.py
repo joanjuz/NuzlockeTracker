@@ -339,6 +339,9 @@ class LevelCapsServiceTests(unittest.TestCase):
         after = manager.public_state()
         before.pop('revision')
         after.pop('revision')
+        # Only the optional alerts source hears about the new stage, for a few seconds.
+        self.assertEqual([(e['kind'], e['cap']) for e in after.pop('events') if e['kind'] == 'stage'], [('stage', 5)])
+        before.pop('events')
         self.assertEqual(before, after)
         self.assertNotIn('level_caps', json.dumps(after))
 

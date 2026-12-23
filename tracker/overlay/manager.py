@@ -23,10 +23,11 @@ from .assets import AssetsMixin
 from .graveyard import GraveyardMixin, graveyard_records, run_stats
 from .presets import (BUNDLE_FORMAT, BUNDLE_SCHEMA, EXPORT_BUDGET, MAX_PRESETS, PresetStore, b64,
                       valid_preset_name)
+from .alerts import AlertsMixin, recent_events
 from .settings import DEFAULT, validated_settings
 
 
-class OverlayManager(AssetsMixin, GraveyardMixin):
+class OverlayManager(AssetsMixin, GraveyardMixin, AlertsMixin):
     def __init__(self, service, runtime, layout, custom_dir=None):
         self.service = service
         self.runtime = Path(runtime)
@@ -218,6 +219,7 @@ class OverlayManager(AssetsMixin, GraveyardMixin):
                 original = self.service.state
                 progress = original.get('progress') or {}
                 graveyard = self._graveyard_public(graveyard_records(progress, order))
+                alerts = self._alerts_public(recent_events(progress))
                 state = {
                     'party': copy.deepcopy(original.get('party') or []),
                     'deaths': list(progress.get('deaths') or {}),
@@ -233,6 +235,7 @@ class OverlayManager(AssetsMixin, GraveyardMixin):
             snap = self.service.snapshot()
             progress = snap.get('progress') or {}
             graveyard = self._graveyard_public(graveyard_records(progress, order))
+            alerts = self._alerts_public(recent_events(progress))
             state = {'party': snap.get('party') or [], 'deaths': list(progress.get('deaths') or {}),
                      'death_count': progress.get('death_count'), 'progress_summary': progress,
                      'stale': snap.get('stale', True), 'game': snap.get('game'),
@@ -269,4 +272,5 @@ class OverlayManager(AssetsMixin, GraveyardMixin):
                 'death_count': count, 'graveyard': graveyard,
                 # Fallen right now (revived ones excluded), unlike the cumulative counter.
                 'graveyard_total': len(deaths),
+                'events': alerts,
                 'stats': run_stats(state['progress_summary'], result)}

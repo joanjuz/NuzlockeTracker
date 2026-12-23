@@ -12,6 +12,8 @@ import hmac
 import re
 from typing import Any
 
+from .alerts import recent_events
+
 GRAVE_REV = re.compile(r'[0-9a-f]{12}')
 Record = tuple[str, str, dict[str, Any]]
 
@@ -72,7 +74,16 @@ class GraveyardMixin:
         for _, key, mon in self._progress_records(limit=0):
             if self._grave_rev(key) == rev:
                 return mon
-        return None
+        return self._recent_capture(rev)
+
+    def _recent_capture(self, rev: str) -> dict[str, Any] | None:
+        """A Pokémon shown right now by the alerts source."""
+        if hasattr(self.service, 'condition') and hasattr(self.service, 'state'):
+            with self.service.condition:
+                found = copy.deepcopy(recent_events(self.service.state.get('progress')))
+        else:
+            found = recent_events(self.service.snapshot().get('progress'))
+        return next((e['pokemon'] for e in found if e['kind'] == 'capture' and self._grave_rev(e['key']) == rev), None)
 
     def _graveyard_public(self, records: list[Record]) -> list[dict[str, Any]]:
         result = []

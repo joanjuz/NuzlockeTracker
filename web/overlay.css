@@ -142,3 +142,18 @@ body{font-family:var(--font);color:var(--fg);padding:0}
 .grave-name,.grave-species,.grave-level,.grave-route{display:block;width:100%;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis;flex-shrink:0;height:1.3em;line-height:1.3}
 .grave-title{height:1.3em;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+
+/* Alerts (standalone source only): empty and transparent between events. */
+.overlay-alerts{width:var(--alerts-width);height:var(--alerts-height);overflow:hidden;font-size:var(--alerts-size,24px);
+  font-weight:var(--weight);color:var(--fg);line-height:1.25}
+.alert{display:flex;align-items:center;gap:.6em;height:100%;box-sizing:border-box;padding:.3em .7em;
+  border-radius:.3em;background:#14181fd9;animation:alert-in .35s ease-out}
+.alert-death{--alert:#ef5967}.alert-stage{--alert:#f2c15c}
+.alert .grave-sprite{width:3.4em;height:3.4em;flex:none;opacity:1;filter:none}
+.alert-death .grave-sprite{filter:grayscale(1)}
+.alert-text{display:flex;flex-direction:column;min-width:0}
+.alert-text>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alert-title{color:var(--alert,#5de09a);font-size:.8em}
+.alert-detail{font-size:.75em;opacity:.85}
+@keyframes alert-in{from{opacity:0;transform:translateX(-1em)}}
+@media(prefers-reduced-motion:reduce){.alert{animation:none}}
