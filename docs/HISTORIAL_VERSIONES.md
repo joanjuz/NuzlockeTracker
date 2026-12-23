@@ -6,6 +6,9 @@
 - Actualización desde la aplicación: descarga la versión nueva, comprueba su huella y que arranque, guarda una copia de la partida y pide confirmación antes de reiniciar.
 - Los sprites personalizados tienen una carpeta fija, `%LOCALAPPDATA%\PokemonTracker\sprites_personalizados`, que no cambia con las versiones. Los que estén junto al EXE se copian una vez.
 - Añadidas a las rutas de HeartGold, SoulSilver y Sacred Gold la Zona Safari, la Cueva y el Paso Acantilado y la Cueva del Monte Plateado.
+- El historial guarda cuándo empezó la aventura, cuándo aparece cada captura y cada cambio de etapa. En partidas ya empezadas cuenta desde el primer registro: las capturas anteriores quedan sin fecha.
+- Fuente «Avisos» para OBS: muestra unos segundos cada captura, muerte o cambio de etapa. Es un enlace aparte; las escenas actuales no cambian. [Cómo usarla](OBS_OVERLAYS.md#avisos).
+- Resumen de la aventura en una imagen para compartir, con equipo, cifras, fechas y caídos, y comparación entre dos partidas guardadas (menú «···»).
 
 # 1.7.1 — Tipos correctos en la cuarta generación
 
