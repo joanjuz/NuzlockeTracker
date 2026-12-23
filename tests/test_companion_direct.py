@@ -252,6 +252,8 @@ class DirectCompanionTests(unittest.TestCase):
                 pass
 
             def do_POST(self):
+                # Closing with an unread body resets the connection before the client sees the 307.
+                self.rfile.read(int(self.headers.get('Content-Length', 0)))
                 self.send_response(307)
                 self.send_header('Location', f'http://127.0.0.1:{destination.server_port}/steal')
                 self.end_headers()
