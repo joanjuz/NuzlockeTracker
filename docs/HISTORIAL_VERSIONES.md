@@ -1,4 +1,4 @@
-# Sin publicar
+# 1.8.0 — Copias de seguridad, avisos en OBS y resumen de la aventura
 
 - Copias de seguridad automáticas de cada partida, con restauración y recuperación de partidas eliminadas.
 - Al eliminar la Partida principal ya no quedan sus datos importados, perfiles de OBS ni la credencial de Soul Link.
@@ -9,6 +9,8 @@
 - El historial guarda cuándo empezó la aventura, cuándo aparece cada captura y cada cambio de etapa. En partidas ya empezadas cuenta desde el primer registro: las capturas anteriores quedan sin fecha.
 - Fuente «Avisos» para OBS: muestra unos segundos cada captura, muerte o cambio de etapa. Es un enlace aparte; las escenas actuales no cambian. [Cómo usarla](OBS_OVERLAYS.md#avisos).
 - Resumen de la aventura en una imagen para compartir, con equipo, cifras, fechas y caídos, y comparación entre dos partidas guardadas (menú «···»).
+
+[Notas completas de v1.8.0](releases/v1.8.0.md).
 
 # 1.7.1 — Tipos correctos en la cuarta generación
 

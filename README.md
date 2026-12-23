@@ -3,6 +3,14 @@
 Soul Link permite una sala de hasta cuatro personas con un enlace común y vista
 de partida opcional por jugador. [Guía de Soul Link](docs/SOUL_LINK.md).
 
+## v1.8.0: copias de seguridad, avisos en OBS y resumen de la aventura
+
+Guarda copias automáticas de cada partida, avisa en OBS de capturas, muertes y
+cambios de etapa, y crea una imagen con el resumen de la aventura. También lee
+tipos, movimientos y Pokémon salvajes de tu propio `.nds`.
+
+[Notas de v1.8.0](docs/releases/v1.8.0.md).
+
 ## v1.7.0: juegos de DS y Switch, y enlaces de OBS fijos
 
 Lee partidas de DS en DeSmuME y de Espada/Escudo y Diamante Brillante/Perla
@@ -96,7 +104,7 @@ la distribución publicada se encuentra en GitHub Releases.
 
 **Progressive Tracker** (antes *Pokémon Tracker*) es una aplicación local para Windows que lee los datos de Pokémon desde la memoria del emulador, organiza aventuras Nuzlocke y Soul Link y genera fuentes visuales para OBS.
 
-> **Versión actual:** **v1.7.1**, con juegos de DS y Switch, enlaces de OBS fijos y emulador automático; se conserva Soul Link de hasta cuatro jugadores y privacidad individual. La descarga oficial está en GitHub Releases. Es una aplicación **portable**: no hace falta instalar Python ni Node.js.
+> **Versión actual:** **v1.8.0**, con copias de seguridad automáticas, avisos en OBS y resumen de la aventura; se conserva Soul Link de hasta cuatro jugadores y privacidad individual. La descarga oficial está en GitHub Releases. Es una aplicación **portable**: no hace falta instalar Python ni Node.js.
 
 ## Descargar para Windows
 
@@ -109,7 +117,7 @@ la distribución publicada se encuentra en GitHub Releases.
 
 Requiere **Microsoft Edge WebView2 Runtime**. Comprueba la firma Authenticode del EXE; no presupongas que está firmado. **Nunca descargues una ROM desde este proyecto**: no se incluyen juegos ni partidas.
 
-Los datos se conservan en `%LOCALAPPDATA%\PokemonTracker\runtime`. Para actualizar desde v1.6.0, cierra todas las ventanas y respalda esta carpeta. Extrae v1.7.1 en otra carpeta y abre el nuevo EXE: reutiliza tus datos locales. Copia tus sprites e iconos personalizados a `%LOCALAPPDATA%\PokemonTracker\sprites_personalizados`, que no cambia con las versiones. El respaldo es privado y puede contener credenciales de Soul Link; no lo publiques. A diferencia de la preview de pruebas, el paquete estable no lleva `TRACKER_PREVIEW.json` y utiliza tu perfil habitual.
+Los datos se conservan en `%LOCALAPPDATA%\PokemonTracker\runtime`. Para actualizar desde una versión anterior, cierra todas las ventanas y respalda esta carpeta. Extrae v1.8.0 en otra carpeta y abre el nuevo EXE: reutiliza tus datos locales. Copia tus sprites e iconos personalizados a `%LOCALAPPDATA%\PokemonTracker\sprites_personalizados`, que no cambia con las versiones. El respaldo es privado y puede contener credenciales de Soul Link; no lo publiques. A diferencia de la preview de pruebas, el paquete estable no lleva `TRACKER_PREVIEW.json` y utiliza tu perfil habitual.
 
 ## Juegos compatibles
 
@@ -136,7 +144,7 @@ Las funciones principales se han validado con **Lime3DS en Windows**. La compati
 
 ## OBS
 
-Desde el editor OBS de la aplicación puedes copiar URLs para **Fuentes de navegador** y personalizar sprites, texto y PS. Hay capas para sprites, motes, PS, objetos equipados (nombre o icono), contador de muertes o vidas y un **cementerio** con los Pokémon caídos. Cada subcarpeta de `sprites_personalizados` funciona como un conjunto de sprites que se elige en el editor, y en `objetos/` puedes poner iconos de objetos propios. Detalles en [OBS_OVERLAYS.md](docs/OBS_OVERLAYS.md). Las URL son locales y fijas (`http://127.77.87.1:28765`): se pegan en OBS una sola vez. Se admite compartir, de manera opcional y controlada, una vista de solo lectura por Radmin VPN.
+Desde el editor OBS de la aplicación puedes copiar URLs para **Fuentes de navegador** y personalizar sprites, texto y PS. Hay capas para sprites, motes, PS, objetos equipados (nombre o icono), contador de muertes o vidas, avisos y un **cementerio** con los Pokémon caídos. Cada subcarpeta de `sprites_personalizados` funciona como un conjunto de sprites que se elige en el editor, y en `objetos/` puedes poner iconos de objetos propios. Detalles en [OBS_OVERLAYS.md](docs/OBS_OVERLAYS.md). Las URL son locales y fijas (`http://127.77.87.1:28765`): se pegan en OBS una sola vez. Se admite compartir, de manera opcional y controlada, una vista de solo lectura por Radmin VPN.
 
 Los gráficos OBS HD están cubiertos por pruebas automatizadas; se recomienda verificar el resultado visual real de cada escena, sobre todo las animaciones y el escalado.
 
@@ -159,6 +167,7 @@ Las compilaciones y pruebas se ejecutan en GitHub Actions. El flujo de release g
 ## Documentación
 
 - [Instalación de la versión portable](docs/INSTALACION_PORTABLE_WINDOWS.txt)
+- [Notas de la versión v1.8.0](docs/releases/v1.8.0.md)
 - [Notas de la versión v1.7.1](docs/releases/v1.7.1.md)
 - [Notas de la versión v1.7.0](docs/releases/v1.7.0.md)
 - [Notas de la versión v1.6.0](docs/releases/v1.6.0.md)
