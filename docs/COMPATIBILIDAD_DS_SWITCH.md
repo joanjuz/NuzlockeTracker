@@ -30,7 +30,7 @@ Escarlata/Púrpura ni Leyendas: Z-A.
 - **Versión del juego:** Espada/Escudo 1.3.2 y Diamante Brillante/Perla Reluciente 1.3.0;
   otra versión cambia las direcciones.
 - **ROM hacks:** nombres, tipos, estadísticas base y rutas son los del juego original.
-  Los tipos o estadísticas que cambie el hack no aparecen. El equipo, los motes, los
+  En los de DS puedes usar los del hack con [los datos de tu ROM](#datos-de-tu-rom-nds). El equipo, los motes, los
   niveles y las estadísticas del ejemplar sí son los reales.
 - **Movimientos:** potencia, precisión y tipo son los de Ultra Sol/Ultra Luna, y los
   posteriores, los de la octava generación. El análisis usa la tabla de tipos actual.
@@ -39,3 +39,23 @@ Escarlata/Púrpura ni Leyendas: Z-A.
   Perla Reluciente se añaden las cuevas del Subsuelo.
 - **Soul Link:** la conexión directa admite estos juegos si todos usan la misma versión
   de la aplicación. La conexión por Cloudflare no los admite.
+
+## Datos de tu ROM (.nds)
+
+1. En **Conexión**, elige tu juego de DS y abre **Datos de tu ROM (.nds)**.
+2. Elige el archivo y pulsa **Leer datos de la ROM**.
+
+La partida usa entonces los tipos, las estadísticas base, las habilidades de especie y los
+movimientos de esa ROM. En **Rutas**, el botón **Salvajes** muestra qué Pokémon aparecen en
+cada lugar, con sus niveles.
+
+- La ROM no se modifica, no se copia y no sale de tu equipo. Solo se guardan los datos
+  leídos, en `rom-data.json`, dentro de la partida y de sus copias de seguridad.
+- Se comprueba que la ROM sea del juego elegido. Un hack y su juego original no se
+  distinguen: elige el archivo con el que juegas.
+- Probado con Diamante, Platino, HeartGold, Negro, Blanco, Blanco 2, Renegade Platinum,
+  Sacred Gold y Volt White 2. Perla, SoulSilver y Negro 2 están sin probar.
+- No se leen los nombres, los textos, las evoluciones ni la tabla de tipos del hack, ni los
+  Pokémon de regalo, fijos o de entrenadores.
+- En HeartGold, SoulSilver y Sacred Gold, la Zona Safari, la Cueva y el Paso Acantilado y la
+  Cueva del Monte Plateado aún no tienen tarjeta en Rutas.

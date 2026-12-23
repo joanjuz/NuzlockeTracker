@@ -26,6 +26,7 @@ from .templates import TemplateManager
 from .game_data import GameDataManager, TYPE_NAMES, STAT_KEYS, SOURCE as GAME_DATA_SOURCE
 from .multigen.games import compatible
 from .multigen.readers import open_reader
+from .multigen.rom_data import RomDataManager, SOURCE as ROM_SOURCE
 from . import diaglog
 
 LOG=diaglog.get('service')
@@ -42,6 +43,8 @@ class TrackerService:
         self.reference.template_moves=self.templates.data['moves']
         self.game_data=GameDataManager(self.output.with_name('definitive-game-data.json'))
         self.reference.game_data=self.game_data
+        self.rom_data=RomDataManager(self.output.with_name('rom-data.json'))
+        self.reference.rom_data=self.rom_data
         self.reference.game_provider=lambda:self.state['game']
         self.session_path=self.output.with_name('session-profile.json')
         self.condition=threading.Condition();self.commands=queue.Queue();self.stop=threading.Event();self.connection_generation=0;self.connection_lock=threading.Lock()
@@ -96,6 +99,7 @@ class TrackerService:
         self.state['session_saved']=self.session_path.is_file() and self.config is not None
         self.state['templates']=self.templates.status()
         self.state['game_data']=self.game_data.status(self.state['game'])
+        self.state['rom_data']={'active':self.rom_data.active(self.state['game'])}
         self.state['party']=[self.refresh_template(p) for p in self.state['party']]
         self.state['boxes']={k:[self.refresh_template(p) for p in box] for k,box in self.state['boxes'].items()}
         self.refresh_persist_warning()
@@ -163,6 +167,11 @@ class TrackerService:
             data['type_source']='Catálogo ROM' if self.catalog.metadata('species',species).get('types') else self.reference.types_label()
             data['species']=self.catalog.name('species',species)
         if 'ability_id' in p:data['ability']=self.catalog.name('abilities',p['ability_id'])
+        rom=self.rom_data.species(species,p.get('form',0),game)
+        if rom is not None:
+            data['base_stats']=rom['base_stats']
+            data['base_stats_source']=ROM_SOURCE
+            data['species_abilities']=[{'id':i,'name':self.catalog.name('abilities',i)} for i in dict.fromkeys(rom['abilities']) if i]
         if imported is not None:
             data['types']=list(dict.fromkeys(TYPE_NAMES[i] for i in imported['types']))
             data['type_source']=GAME_DATA_SOURCE
@@ -227,7 +236,7 @@ class TrackerService:
         state=self.snapshot()
         self.update(party=[self.refresh_template(p) for p in state['party']],
                     boxes={k:[self.refresh_template(p) for p in members] for k,members in state['boxes'].items()},
-                    game_data=self.game_data.status(state['game']))
+                    game_data=self.game_data.status(state['game']),rom_data={'active':self.rom_data.active(state['game'])})
 
     def apply_game_data(self,preview_token,game,acknowledge_unknown=False):
         with self.condition:
@@ -240,6 +249,16 @@ class TrackerService:
             self.game_data.remove(self.state['game'])
             self._refresh_game_data()
             return self.game_data.status(self.state['game'])
+
+    def load_rom_data(self,game,code,file,parts):
+        with self.condition:
+            self.rom_data.load(game,code,file,parts)
+            self._refresh_game_data()
+
+    def remove_rom_data(self):
+        with self.condition:
+            self.rom_data.remove()
+            self._refresh_game_data()
 
     def import_templates(self, files):
         result=self.templates.import_csv(files)

@@ -4,6 +4,7 @@ from pathlib import Path
 from .species_reference import SpeciesReference
 from .multigen import reference as multigen
 from .multigen.games import GAMES as MULTIGEN_GAMES
+from .multigen.rom_data import SOURCE as ROM_SOURCE
 DATA=Path(__file__).resolve().parent.parent/'data'
 ROUTE_PROFILES={
     'Ultra Moon 1.0':('Routes_UltraMoon.json','ultra-moon-1.0'),
@@ -20,6 +21,7 @@ class ReferenceData:
         self.species_reference=SpeciesReference()
     template_moves = None
     game_data = None
+    rom_data = None
     game_provider = None
     def mega_preview(self,p,catalog,game):
         """Informational projection for a matching held stone, never actual battle stats."""
@@ -61,6 +63,24 @@ class ReferenceData:
         if self.game_data is not None and self.game_provider is not None:
             imported=self.game_data.move(id,self.game_provider())
             if imported is not None:result.update(imported)
+        if self.rom_data is not None and self.game_provider is not None:
+            result.update(self.rom_data.move(id,self.game_provider()) or {})
+        return result
+    def wild(self,game,catalog):
+        """Route catalog plus the wild Pokémon read from the player's ROM, when there are any."""
+        result=self.routes(game)
+        found=self.rom_data.encounters(game) if self.rom_data is not None else {}
+        for route in result['routes'] if found else ():
+            methods={}
+            for ident in route.get('ids') or [route['id']]:
+                for method,rows in found.get(str(ident),()):
+                    known=methods.setdefault(method,{})
+                    for species,form,low,high in rows:
+                        old=known.get((species,form),(low,high))
+                        known[species,form]=(min(old[0],low),max(old[1],high))
+            if methods:
+                route['wild']=[{'method':method,'pokemon':[{'species_id':species,'form':form,'name':catalog.name('species',species),'min':low,'max':high}
+                                for (species,form),(low,high) in rows.items()]} for method,rows in methods.items()]
         return result
     def routes(self,game):
         if game in MULTIGEN_GAMES:return multigen.routes(MULTIGEN_GAMES[game])
@@ -73,6 +93,7 @@ class ReferenceData:
 
     def types_label(self):
         game=self.game_provider() if self.game_provider is not None else None
+        if self.rom_data is not None and self.rom_data.active(game):return ROM_SOURCE
         return 'Referencia '+multigen.LABELS[multigen.TABLES[game]] if game in MULTIGEN_GAMES else 'Referencia USUM'
 
     def pokemon_types(self,species,form):
@@ -81,6 +102,8 @@ class ReferenceData:
             row=self.game_data.species(species,form,self.game_provider())
             if row is not None:return list(dict.fromkeys(TYPE_NAMES[i] for i in row['types']))
         game=self.game_provider() if self.game_provider is not None else None
+        rom=self.rom_data.species(species,form,game) if self.rom_data is not None else None
+        if rom is not None:return rom['types']
         if game in MULTIGEN_GAMES:
             # Exact generation: before Gen6 there is no Fairy type.
             known=self.species_reference.lookup(species,form,game) or self.species_reference.lookup(species,0,game)

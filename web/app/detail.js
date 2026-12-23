@@ -41,7 +41,7 @@ function detailBaseStats(p){
       :`<h3>Estadísticas base</h3><p class="reference-note">${esc(p.base_stats_source||'Referencia de especie')}</p>`)
     +`<div class="template-base-grid">${cells.join('')}</div>`
     +'<p class="subtitle">Los valores actuales de la partida y los IV/EV se muestran por separado.</p>'
-    +(p.base_stats_source==='Definitive Game Data'?`<p class="subtitle">Habilidades de especie: ${list(p.species_abilities).map(a=>esc(a.name)).join(' · ')}. La habilidad actual se lee del Pokémon.</p>`:'')
+    +(['Definitive Game Data','Tu ROM'].includes(p.base_stats_source)?`<p class="subtitle">Habilidades de especie: ${list(p.species_abilities).map(a=>esc(a.name)).join(' · ')}. La habilidad actual se lee del Pokémon.</p>`:'')
     +'</section>';
 }
 function evolutionOption(e){

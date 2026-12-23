@@ -8,6 +8,11 @@ function routeCatalogFor(game){
   loadRouteCatalog(game);
   return [];
 }
+// The local ROM data changed: ask again for every catalog.
+function forgetRouteCatalogs(){
+  routeCatalogs.clear();routeFailures.clear();
+  if(localState?.game)loadRouteCatalog(localState.game);
+}
 async function loadRouteCatalog(game){
   if(routeRequests.has(game)||Date.now()-(routeFailures.get(game)||0)<5000)return;
   // The plain endpoint keeps serving the local game; other games ask for theirs explicitly.
@@ -147,6 +152,7 @@ function renderPlaces(){
        ${routeVacant?`<button class="miss-toggle route-trade-toggle" type="button"
          data-route-trade="${esc(r.id)}" ${companionView?'disabled':''}
          aria-pressed="${traded}">${traded?'↶ Quitar intercambio':'Intercambiado'}</button>`:''}
+       ${r.wild&&!companionView?`<button class="miss-toggle route-trade-toggle" type="button" data-route-wild="${esc(r.id)}" aria-label="Pokémon salvajes de ${esc(r.name)}">Salvajes</button>`:''}
        ${traded?'<small class="route-marked">↔ Intercambiado</small>':''}
        ${missed&&list.length?'<small class="miss-label">MISS</small>':''}
        </div>
