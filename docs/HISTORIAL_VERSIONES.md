@@ -1,3 +1,9 @@
+# 1.7.1 — Tipos correctos en la cuarta generación
+
+- Corregidos los tipos de los Pokémon en Diamante, Perla, Platino, HeartGold, SoulSilver y sus hacks: de Agua en adelante aparecía otro tipo, y eso alteraba debilidades y análisis.
+
+[Notas completas de v1.7.1](releases/v1.7.1.md).
+
 # 1.7.0 — Juegos de DS y Switch, y enlaces de OBS fijos
 
 - Dirección fija para OBS, independiente del puerto y de la partida; el enlace por Radmin VPN conserva IP y puerto.
