@@ -43,8 +43,7 @@ def records(raw: bytes, size: int, generation: int, maximum: int) -> dict[str, l
             if len(row) != size or not row[0]:
                 continue
             types = list(dict.fromkeys(row[6:8]))
-            if generation == 4:  # Index 9 is the unused ??? type.
-                types = [t - 1 if t > 9 else t for t in types]
+            if generation == 4:  # PKHeX already removed the unused ??? type of the ROM.
                 abilities = list(row[0x16:0x18])
             elif generation == 5:
                 abilities = list(row[0x18:0x1B])

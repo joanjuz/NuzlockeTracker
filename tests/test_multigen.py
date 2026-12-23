@@ -399,6 +399,17 @@ class ReferenceTests(unittest.TestCase):
             self.assertEqual(data.pokemon_types(35, 0), expected)
             self.assertNotIn('USUM', data.types_label())
 
+    def test_types_are_right_in_every_game(self):
+        # One species for each type after the slot that the DS games leave unused.
+        expected = {1: ['Planta', 'Veneno'], 4: ['Fuego'], 7: ['Agua'], 25: ['Eléctrico'], 63: ['Psíquico'],
+                    81: ['Eléctrico', 'Acero'], 147: ['Dragón'], 197: ['Siniestro'], 471: ['Hielo'], 92: ['Fantasma', 'Veneno']}
+        data = ReferenceData()
+        for game in GAMES:
+            data.game_provider = lambda game=game: game
+            for species, types in expected.items():
+                with self.subTest(game=game, species=species):
+                    self.assertEqual(data.pokemon_types(species, 0), types)
+
     def test_places_and_routes(self):
         self.assertEqual(reference.location_name(16, 12), 'Ruta 201')
         self.assertTrue(reference.location_name(12, 44).startswith('Ruta 1'))
