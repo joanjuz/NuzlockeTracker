@@ -188,7 +188,7 @@ class AssetsMixin:
         """Subfolders of sprites_personalizados usable as sprite sets."""
         return {'sets': custom_sprites.list_sets(self.custom_dir),
                 'selected': self.selected_sprite_set(),
-                'path_hint': 'sprites_personalizados'}
+                'path_hint': 'sprites_personalizados', 'folder': str(self.custom_dir)}
 
     def _decode_upload(self, data):
         if not isinstance(data, str) or len(data) > 10_800_000:

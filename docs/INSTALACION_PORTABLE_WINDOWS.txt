@@ -30,7 +30,8 @@ OBS
    Desde v1.7.0 no cambian: si vienes de otra version, copialas otra vez.
 3. Pegalas en OBS Studio como Fuente de navegador, con fondo transparente.
 4. Puedes importar sprites PNG, APNG, GIF o WebP personalizados desde
-   el editor, o utilizar la carpeta sprites_personalizados.
+   el editor, o copiarlos a la carpeta fija:
+   %LOCALAPPDATA%\PokemonTracker\sprites_personalizados
 5. Los recuadros de OBS mantienen un tamano fijo al cambiar sprites, GIF y textos.
    Configura bordes por perfil y elige distribucion horizontal, vertical,
    cuadricula o personalizada en Cementerio. Ajusta el ancho de la fuente OBS
@@ -85,9 +86,13 @@ ANALISIS AVANZADO Y EQUIPOS VIRTUALES (v1.6.0)
 PERFILES, RESPALDOS Y ACTUALIZACIONES (DESDE v1.6.0)
 - Tu progreso y preferencias se guardan normalmente en:
   %LOCALAPPDATA%\PokemonTracker\runtime
-- Antes de actualizar: cierra el tracker y respalda esa carpeta.
+- Actualizar desde la aplicacion: cuando aparezca el aviso de version nueva,
+  pulsa Actualizar y despues Reiniciar y actualizar. Se comprueba la descarga
+  y se guarda una copia de la partida. El programa anterior queda al lado
+  como PokemonTracker.anterior.exe.
+- Antes de actualizar a mano: cierra el tracker y respalda esa carpeta.
 - El respaldo es privado: puede contener credenciales. No lo publiques.
-- Para actualizar: extrae la nueva descarga en OTRA carpeta y ejecuta
+- Para actualizar a mano: extrae la nueva descarga en OTRA carpeta y ejecuta
   el nuevo EXE. No reemplaces archivos mientras el programa este abierto.
 - La version estable NO lleva TRACKER_PREVIEW.json; la preview usaba un perfil
   Datos-Prueba aislado y ese directorio no debe copiarse al perfil habitual.
@@ -96,7 +101,8 @@ PERFILES, RESPALDOS Y ACTUALIZACIONES (DESDE v1.6.0)
 - La barra Partida permite crear, abrir y eliminar perfiles independientes.
 - Para eliminar la partida actual, abre otra primero. Haz respaldo antes.
 - Tus partidas, DGD, limites y ajustes OBS se conservan al actualizar.
-- Conserva tambien sprites e iconos personalizados.
+- Los sprites e iconos de la carpeta fija tambien se conservan. Los que tengas
+  en sprites_personalizados junto al EXE se copian alli la primera vez.
 - Ninguna muerte remota mata automaticamente al Pokemon local.
 - El ZIP no contiene ROMs, partidas, credenciales ni tokens privados.
 

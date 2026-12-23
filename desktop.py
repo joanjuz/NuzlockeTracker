@@ -26,6 +26,8 @@ from tracker.desktop_export import DesktopExportApi
 from tracker.backups import BackupStore, write_run
 from tracker.preview_mode import preview_home
 from tracker.run_profiles import RunProfileStore, acquire_run_lock
+from tracker.custom_sprites import IMPORTED_LIST, import_portable_sprites
+from tracker.update_install import UpdateInstaller, relaunch
 from tracker.updates import CACHE_NAME as UPDATE_CACHE_NAME, UpdateChecker
 from tracker import __version__, diaglog
 
@@ -141,7 +143,7 @@ def automatic_session(home):
 class LocalBackend:
     """Start/stop the same tracker core as server.py, without an external browser."""
     def __init__(self, runtime, profile, layout_path=None, sprite_cache=None, custom_dir=None,
-                 profile_lock=None, slot_profile=None, slot_lock=None, check_updates=False):
+                 profile_lock=None, slot_profile=None, slot_lock=None, check_updates=False, program=None):
         self.runtime = Path(runtime)
         self.profile = profile
         base = self.runtime if profile == 'principal' else self.runtime.parent.parent
@@ -174,6 +176,9 @@ class LocalBackend:
         # One checker per process: survives profile switches (it lives outside
         # _start_services) and only reaches the network when check_updates.
         self.updates = UpdateChecker(base / UPDATE_CACHE_NAME, enabled=check_updates)
+        self.installer = UpdateInstaller(program)
+        self.close_window = None  # set by create_desktop_window
+        self.restart_program = None  # EXE to open once everything here is closed
 
     @property
     def url(self):
@@ -229,6 +234,32 @@ class LocalBackend:
             with self.request_lock:
                 if not self.backup_stop.is_set():
                     self._automatic_backup()
+
+    def update_status(self):
+        return {**self.updates.status(), 'install': self.installer.status()}
+
+    def download_update(self):
+        self.installer.download(self.updates.status()['latest'])
+        return self.update_status()
+
+    def install_update(self):
+        """Copy the run, swap the EXE and close; main() opens the new one."""
+        with self.request_lock:
+            other = 'segundo-jugador' if self.slot_profile == 'principal' else 'principal'
+            try:
+                acquire_profile_lock(self.lock_home, 'window-' + other).close()
+            except RuntimeError:
+                raise ValueError('Cierra la otra ventana del Tracker antes de actualizar.') from None
+            self._automatic_backup()
+            if self.backup_error:
+                raise ValueError('No se pudo guardar una copia de la partida. No se ha cambiado nada.')
+            self.restart_program = self.installer.install()
+            if self.close_window is not None:
+                # Let this answer reach the page first.
+                timer = threading.Timer(1.0, self.close_window)
+                timer.daemon = True
+                timer.start()
+            return self.update_status()
 
     def backups_status(self):
         with self.request_lock:
@@ -405,6 +436,7 @@ class LocalBackend:
     def close(self):
         self.backup_stop.set()
         self.updates.close()
+        self.installer.close()
         self.obs_address.close()
         self._stop_services()
         if self.server:
@@ -453,6 +485,19 @@ def smoke_test(backend):
     return True
 
 
+def custom_sprites_folder(home):
+    """Fixed folder for the player's sprites; an update never moves it."""
+    folder = home / 'sprites_personalizados'
+    folder.mkdir(parents=True, exist_ok=True)
+    try:
+        count = import_portable_sprites(layout_directory(home).parent / 'sprites_personalizados', folder, home / IMPORTED_LIST)
+        if count:
+            diaglog.get('app').info('Sprites copiados a la carpeta fija: %d', count)
+    except OSError as exc:  # Full disk or a locked file: tried again next time.
+        diaglog.get('app').warning('No se pudieron copiar los sprites: %s', type(exc).__name__)
+    return folder
+
+
 def message_error(message):
     if sys.platform == 'win32':
         import ctypes
@@ -485,6 +530,7 @@ def create_desktop_window(backend, webview):
                                   background_color='#15191e')
     export_api.window = window
     window.expose(save_export)
+    backend.close_window = window.destroy
     return window
 
 def main(argv=None):
@@ -504,6 +550,7 @@ def main(argv=None):
     backend = None
     locked = None
     slot_lock = None
+    program = Path(sys.executable).resolve() if getattr(sys, 'frozen', False) and preview is None and not opts.smoke_test else None
     try:
         if not opts.smoke_test and preview is None:
             auto_migrate_local_checkout(home)
@@ -525,9 +572,9 @@ def main(argv=None):
             runtime_directory(home, None if profile == 'principal' else profile),
             profile, layout_path=layout_directory(home, slot),
             sprite_cache=home / 'sprite-cache',
-            custom_dir=layout_directory(home).parent / 'sprites_personalizados',
+            custom_dir=custom_sprites_folder(home),
             profile_lock=locked, slot_profile=slot, slot_lock=slot_lock,
-            check_updates=not opts.smoke_test and preview is None
+            check_updates=not opts.smoke_test and preview is None, program=program
         ).start()
         if opts.smoke_test:
             smoke_test(backend)
@@ -553,6 +600,11 @@ def main(argv=None):
         if slot_lock:
             slot_lock.close()
         diaglog.close()
+        if backend and backend.restart_program:
+            try:
+                relaunch(backend.restart_program)
+            except OSError:
+                message_error('La actualización está instalada. Abre PokemonTracker.exe de nuevo.')
 
 
 if __name__ == '__main__':

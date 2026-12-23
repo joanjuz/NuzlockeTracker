@@ -16,7 +16,7 @@ El renderizado de motes y barras sigue siendo nativo del navegador Chromium. La 
 
 Desde **Editor OBS → Composición y sprites → Importar sprites personalizados**, selecciona hasta 30 imágenes por lote. La aplicación copia esos archivos a tu carpeta local `sprites_personalizados` y los recarga automáticamente (normalmente en el siguiente ciclo de 0,5 s). No requiere instalar programas adicionales.
 
-También puedes copiar manualmente archivos a `sprites_personalizados`, situada junto a la carpeta `layout`. Se aceptan:
+También puedes copiar manualmente archivos a `%LOCALAPPDATA%\PokemonTracker\sprites_personalizados`. El editor muestra la ruta completa. Se aceptan:
 - `PNG` y `APNG` (transparencia), `WEBP` (estático o animado), `GIF` (animado), `JPG/JPEG`, `BMP`.
 - Ejemplos de nombres: `25.png`, `025.webp`, `pikachu.png`, `25-1.png` (forma), `37-alola.png`, `10103.webp` (identificador de forma), `25-shiny.gif` (cuando hay bandera shiny en los datos del Pokémon).
 - El sistema acepta nombres sin importar mayúsculas/minúsculas y normaliza el nombre de especie para compararlo. Las rutas no pueden contener barras ni saltos de carpeta. No se importan SVG ni HTML: pueden contener contenido activo o referencias externas y no se necesita arriesgar OBS.

@@ -21,6 +21,9 @@ PLACES = {
     'bdsp': {bank: f'gen8b/text_bdsp_{bank:05}_es.txt' for bank in (0, 30000, 40000, 60000)},
 }
 # key: (row size, generation, last species)
+# Places with wild Pokémon in the cartridge that PokéAPI does not number:
+# Safari Zone, Mt. Silver Cave, Cliff Cave and Cliff Edge Gate.
+JOHTO_EXTRA = (202, 219, 228, 234)
 PERSONAL = {'dp': (0x2C, 4, 493), 'pt': (0x2C, 4, 493), 'hgss': (0x2C, 4, 493),
             'bw': (0x3C, 5, 649), 'b2w2': (0x4C, 5, 649), 'swsh': (0xB0, 8, 898), 'bdsp': (0x44, 8, 493)}
 # DS version -> (place names, PokeAPI version ids)
@@ -106,7 +109,7 @@ def main() -> None:
     for key, (game, version) in ROUTES.items():
         found = {area_location[row['location_area_id']] for row in data['encounters'] if row['version_id'] == str(version)}
         ids = sorted({i for location in found for i in indices.get((game[3:], location), ())})
-        routes[key] = ids
+        routes[key] = sorted({*ids, *JOHTO_EXTRA}) if key in ('heartgold', 'soulsilver') else ids
     # PokeAPI has no internal place numbers for Galar: keep the outdoor areas,
     # caves and the starter's town, not cities, stations or stadiums.
     galar = places['swsh']['0']
