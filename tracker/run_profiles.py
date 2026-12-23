@@ -49,7 +49,9 @@ PRINCIPAL_FILE_PATTERNS = ('state.json', 'state.tmp', 'state-*-progress.json*', 
                            'state-*-level-caps-auto.json*', 'state-level-caps-auto.json*',
                            'session-profile.json', 'obs-overlay.json', 'obs-overlay.tmp',
                            'pk3ds-templates.json', 'companion-credentials.json', 'companion-cache.json',
-                           'run-profile.json')
+                           'run-profile.json', 'definitive-game-data.json', 'obs-presets.json',
+                           'state-*-level-caps-source.json', 'state-level-caps-source.json',
+                           'companion-soul.json', 'companion-multiplayer.json', 'soul-connection.bin')
 PRINCIPAL_DIRS = ('obs-fonts', 'obs-hp-images', 'diagnosticos')
 PRINCIPAL_DELETED = '.principal-deleted'
 

@@ -26,6 +26,7 @@ async function loadRunProfiles(known){
     select.value=result.active;select.dataset.active=result.active;
     $('run-profile-controls').hidden=false;
     configureProfileDeletion(result);
+    if(typeof configureBackups==='function')configureBackups();
     // Unsaved level-cap stages are never discarded by switching runs without asking.
     select.onchange=async()=>{
       if(typeof confirmLevelCapsLeave==='function'&&!(await confirmLevelCapsLeave())){select.value=select.dataset.active;return;}

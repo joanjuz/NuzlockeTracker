@@ -10,6 +10,7 @@ Módulos:
                /api/processes, /api/templates, /ws.
   companion.py /api/companion (Soul Link).
   profiles.py  /api/profiles (partidas locales).
+  backups.py   /api/backups (copias de las partidas).
   commands.py  /api/command (validación y cola de órdenes).
   update.py    /api/update (aviso de nueva versión, solo local).
 

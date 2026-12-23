@@ -1,3 +1,8 @@
+# Sin publicar
+
+- Copias de seguridad automáticas de cada partida, con restauración y recuperación de partidas eliminadas.
+- Al eliminar la Partida principal ya no quedan sus datos importados, perfiles de OBS ni la credencial de Soul Link.
+
 # 1.7.0 — Juegos de DS y Switch, y enlaces de OBS fijos
 
 - Dirección fija para OBS, independiente del puerto y de la partida; el enlace por Radmin VPN conserva IP y puerto.
