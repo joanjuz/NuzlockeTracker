@@ -1,3 +1,8 @@
+# Sin publicar
+
+- Copias de seguridad automáticas de cada partida, con restauración y recuperación de partidas eliminadas.
+- Al eliminar la Partida principal ya no quedan sus datos importados, perfiles de OBS ni la credencial de Soul Link.
+
 # 1.7.1 — Tipos correctos en la cuarta generación
 
 - Corregidos los tipos de los Pokémon en Diamante, Perla, Platino, HeartGold, SoulSilver y sus hacks: de Agua en adelante aparecía otro tipo, y eso alteraba debilidades y análisis.
