@@ -240,4 +240,5 @@ if($('process-picker'))$('process-picker').onchange=()=>{
   $('pid').value=String(item.pid);$('process-status').textContent='Seleccionado PID '+item.pid+' · '+(item.title||item.name)+'.';
 };
 $('game').onchange=()=>{showProcessCandidates();cancelGameDataPreview();};
+if(typeof configureRomData==='function'&&$('rom-data-settings')){configureRomData();romDataStatus();}
 $('demo-scenario').onchange=()=>command({action:'demo',scenario:$('demo-scenario').value});

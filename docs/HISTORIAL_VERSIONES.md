@@ -2,6 +2,7 @@
 
 - Copias de seguridad automáticas de cada partida, con restauración y recuperación de partidas eliminadas.
 - Al eliminar la Partida principal ya no quedan sus datos importados, perfiles de OBS ni la credencial de Soul Link.
+- Juegos de DS: tipos, estadísticas base, movimientos y Pokémon salvajes por ruta leídos de tu propio `.nds`, también en ROM hacks. [Cómo usarlo](COMPATIBILIDAD_DS_SWITCH.md#datos-de-tu-rom-nds).
 
 # 1.7.1 — Tipos correctos en la cuarta generación
 

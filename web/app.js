@@ -11,7 +11,8 @@ $('places-heading').textContent='Rutas de '+region;
 $('route-intro').textContent='Sin menús desplegables. Marca «Fósil» junto a «Muerte». '
   +'Los intercambios se identifican con lecturas completas de '+info.boxes
   +' cajas; «Intercambiado» queda bajo MISS en rutas vacías.';
-$('analysis-source-note').textContent=!portable?
+$('analysis-source-note').textContent=state.rom_data?.active?
+  'Tipos, estadísticas base y movimientos leídos de tu ROM, con la tabla de tipos actual.':!portable?
   'Tipos y estadísticas del juego original; los movimientos usan valores USUM y la tabla de tipos actual. Un ROM hack puede cambiarlos.':gen6?
   'Análisis aproximado con referencias USUM: confirmar habilidades, movimientos y formas en Gen6 antes de usarlo para decisiones.':
   state.game_data?.active?'Definitive Game Data y referencias USUM · Los registros ausentes usan CSV o referencia; no se simulan parches de combate.':
@@ -76,6 +77,7 @@ function subscribe(){
 // Restores the connection form from the session the server saved last time.
 function applySavedConnection(saved){
   $('game').value=saved.game;
+  if(typeof romDataStatus==='function')romDataStatus();
   $('mode').value=saved.mode;
   $('pid').value='';
   $('port').value=saved.port??24689;

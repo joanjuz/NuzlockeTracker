@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 from tracker import __version__
 from tracker.process_memory import list_emulator_instances
 from tracker.game_data import MAX_BYTES as GAME_DATA_LIMIT
+from tracker.multigen.rom_data import UPLOAD_LIMIT as ROM_DATA_LIMIT
 from tracker.virtual_teams import REQUEST_LIMIT as TEAMS_LIMIT
 
 from .routing import exact, route
@@ -77,9 +78,36 @@ def analysis(req, _match):
 
 def routes(req, _match):
     # ?game= lets the Companion view load the PARTNER's catalog.
+    service = req.ctx.service
     requested = parse_qs(urlsplit(req.path).query).get('game', [None])[0]
-    game = requested if isinstance(requested, str) and 0 < len(requested) <= 40 else req.ctx.fields('game')['game']
-    req.reply(200, req.ctx.service.reference.routes(game))
+    if isinstance(requested, str) and 0 < len(requested) <= 40:
+        req.reply(200, service.reference.routes(requested))
+    else:  # Only the local run may use the data of the local ROM.
+        req.reply(200, service.reference.wild(req.ctx.fields('game')['game'], service.catalog))
+
+
+def _rom_status(service, game):
+    return {**service.rom_data.status(service.snapshot_fields('game')['game']), **service.rom_data.request(game)}
+
+
+def rom_data_status(req, _match):
+    game = parse_qs(urlsplit(req.path).query).get('game', [None])[0]
+    req.reply(200, _rom_status(req.ctx.service, game))
+
+
+def rom_data_action(req, match):
+    service = req.ctx.service
+    try:
+        data = req.read_json(ROM_DATA_LIMIT, 'Los datos de la ROM son demasiado grandes', 'Solicitud inválida')
+        if match[1] == 'load':
+            service.load_rom_data(data.get('game'), data.get('code'), data.get('file'), data.get('parts'))
+        else:
+            service.remove_rom_data()
+        req.reply(200, _rom_status(service, data.get('game')))
+    except (ValueError, TypeError, UnicodeError) as exc:
+        req.reply(400, {'error': str(exc)})
+    except OSError:
+        req.reply(500, {'error': 'No se pudieron guardar los datos de la ROM. Se conservan los anteriores.'})
 
 
 def move(req, match):
@@ -204,6 +232,7 @@ ROUTES_GET = [
     exact('/api/state', state),
     exact('/api/templates', templates_status),
     exact('/api/game-data', game_data_status),
+    exact('/api/rom-data', rom_data_status),
     exact('/api/analysis', analysis),
     exact('/api/teams', teams_status),
     exact('/api/routes', routes),
@@ -217,4 +246,5 @@ ROUTES_POST = [
     exact('/api/templates', import_templates),
     exact('/api/teams', teams_action),
     route(r'/api/game-data/(preview|apply|remove)', game_data_action),
+    route(r'/api/rom-data/(load|remove)', rom_data_action),
 ]
