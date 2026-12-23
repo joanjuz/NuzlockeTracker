@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 
 from tracker.item_sprites import ItemSprites
 
-from . import commands, companion, overlay, profiles, state, static, update
+from . import backups, commands, companion, overlay, profiles, state, static, update
 from .context import ApiContext
 from .routing import find
 from .static import SpriteStore, content_security_policy
@@ -30,11 +30,13 @@ ROUTES_GET = [
     *state.ROUTES_GET,
     *companion.ROUTES_GET,
     *profiles.ROUTES_GET,
+    *backups.ROUTES_GET,
     *update.ROUTES_GET,
     *static.ROUTES_GET,
 ]
 ROUTES_POST = [
     *profiles.ROUTES_POST,
+    *backups.ROUTES_POST,
     *overlay.ROUTES_POST,
     *companion.ROUTES_POST,
     *state.ROUTES_POST,

@@ -12,6 +12,7 @@ import shutil
 import sys
 import threading
 import traceback
+from contextlib import nullcontext
 from pathlib import Path
 from urllib.request import urlopen
 import secrets
@@ -22,6 +23,7 @@ from tracker.service import TrackerService
 from tracker.layout_export import PartyLayoutExporter, layout_directory
 from tracker.overlay import OverlayManager
 from tracker.desktop_export import DesktopExportApi
+from tracker.backups import BackupStore, write_run
 from tracker.preview_mode import preview_home
 from tracker.run_profiles import RunProfileStore, acquire_run_lock
 from tracker.updates import CACHE_NAME as UPDATE_CACHE_NAME, UpdateChecker
@@ -30,6 +32,8 @@ from tracker import __version__, diaglog
 APP_NAME = 'PokemonTracker'
 PROFILE_CHOICES = ('principal', 'segundo-jugador')  # Internal only; never shown in the UI.
 
+
+BACKUP_SECONDS = 30 * 60
 
 # Same exclusive-bind server as server.py (no SO_REUSEADDR on Windows).
 LocalHTTPServer = TrackerHTTPServer
@@ -143,6 +147,10 @@ class LocalBackend:
         base = self.runtime if profile == 'principal' else self.runtime.parent.parent
         self.profiles = RunProfileStore(base)
         self.lock_home = base.parent
+        self.backups = BackupStore(base.parent / 'copias')
+        self.backup_error = ''
+        self.backup_stop = threading.Event()
+        self.backup_thread = None
         self.profile_lock = profile_lock
         self.request_lock = threading.RLock()
         self.slot_profile = slot_profile or ('principal' if profile == 'principal' else 'segundo-jugador')
@@ -195,7 +203,69 @@ class LocalBackend:
         self.obs_address.start(handler)
         self.remote_share.restore()
         self.updates.start()
+        self.backup_thread = threading.Thread(target=self._backup_loop, name='tracker-backups', daemon=True)
+        self.backup_thread.start()
         return self
+
+    def _run_name(self, ident):
+        return next((p['name'] for p in self.profiles.profiles() if p['id'] == ident), ident)
+
+    def _copy_run(self, kind):
+        # The same locks as every write, so all files belong to one moment.
+        with self.service.condition if self.service else nullcontext():
+            return self.backups.create(self.profile, self._run_name(self.profile), self.runtime, kind)
+
+    def _automatic_backup(self):
+        """Best effort: a full disk must not stop the run from opening."""
+        try:
+            self._copy_run('auto')
+            self.backup_error = ''
+        except OSError as exc:
+            self.backup_error = 'No se pudo guardar la última copia automática. Comprueba el espacio libre.'
+            diaglog.get('backups').warning('automatic copy failed: %s', type(exc).__name__)
+
+    def _backup_loop(self):
+        while not self.backup_stop.wait(BACKUP_SECONDS):
+            with self.request_lock:
+                if not self.backup_stop.is_set():
+                    self._automatic_backup()
+
+    def backups_status(self):
+        with self.request_lock:
+            known = {p['id'] for p in self.profiles.profiles()}
+            deleted = [{'id': ident, 'name': copies[0]['name'], 'copies': copies}
+                       for ident in self.backups.runs() if ident not in known
+                       for copies in [self.backups.copies(ident)] if copies]
+            return {'active': self.profile, 'copies': self.backups.copies(self.profile), 'deleted': deleted,
+                    'folder': str(self.backups.root), 'error': self.backup_error}
+
+    def create_backup(self):
+        with self.request_lock:
+            created = self._copy_run('manual')
+            return {**self.backups_status(), 'created': created}
+
+    def restore_backup(self, ident, copy):
+        with self.request_lock:
+            files = self.backups.load(ident, copy)  # Checked before touching anything.
+            if ident != self.profile:
+                if ident in {p['id'] for p in self.profiles.profiles()}:
+                    raise ValueError('Abre esa partida antes de restaurar una de sus copias.')
+                with acquire_profile_lock(self.lock_home, ident):
+                    write_run(self.profiles.directory(ident), files)
+                    if ident == 'principal':
+                        self.profiles.restore_principal()
+                return self.backups_status()
+            shared = self.remote_share.status() if self.remote_share else {}
+            self._stop_services()
+            try:
+                self._copy_run('restaurar')
+                write_run(self.runtime, files)
+            finally:
+                # Whatever happened, the run opens again with what is on disk.
+                self._start_services()
+                self._publish_handler()
+                self._restore_share(shared.get('ip') or '', shared.get('port'))
+            return self.backups_status()
 
     def _handler(self):
         return make_handler(self.service, self.token, self.companion,
@@ -212,6 +282,7 @@ class LocalBackend:
     def _start_services(self):
         if self.profile == 'principal':
             self.profiles.restore_principal()  # opened explicitly: list it again
+        self._automatic_backup()
         self.service = TrackerService(self.runtime / 'state.json')
         self.companion = CompanionSync(self.service, self.runtime)
         self.overlay = OverlayManager(self.service, self.runtime, self.layout_path,custom_dir=self.custom_dir)
@@ -242,6 +313,7 @@ class LocalBackend:
         with self.request_lock:
             if ident == self.profile:
                 raise ValueError('Abre otra partida antes de eliminar la que estás usando.')
+            self.backups.create(ident, self._run_name(ident), self.profiles.require(ident), 'eliminar')
             self.profiles.delete(ident)
             return self.profiles_status()
 
@@ -331,6 +403,7 @@ class LocalBackend:
             self.service.flush_state(force=True)
 
     def close(self):
+        self.backup_stop.set()
         self.updates.close()
         self.obs_address.close()
         self._stop_services()
