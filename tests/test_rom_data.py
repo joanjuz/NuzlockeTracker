@@ -254,7 +254,9 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(set(info['files']), {'personal', 'moves', 'encounters'})
         self.assertIsNone(ask('GET', '/api/rom-data?game=Ultra%20Moon%201.0')[1]['files'])
         body = {'game': 'Renegade Platinum', 'code': 'CPUE', 'file': 'r.nds', 'parts': upload(platinum())}
-        self.assertEqual(ask('POST', '/api/rom-data/load', body, token='otro')[0], 403)
+        # Refused before reading the body, so a large one could fail while it is being sent.
+        self.assertEqual(ask('POST', '/api/rom-data/load', {}, token='otro')[0], 403)
+        self.assertFalse(self.service.rom_data.active('Renegade Platinum'))
         status, info = ask('POST', '/api/rom-data/load', body)
         self.assertEqual((status, info['active'], info['counts']['moves']), (200, True, 467))
         self.assertTrue(any('wild' in r for r in ask('GET', '/api/routes')[1]['routes']))
