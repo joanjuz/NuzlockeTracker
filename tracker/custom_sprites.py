@@ -10,8 +10,10 @@ nunca rutas del cliente, enlaces simbólicos ni uniones de directorio.
 """
 from __future__ import annotations
 
+import json
 import os
 import re
+import shutil
 import threading
 import time
 from pathlib import Path
@@ -24,6 +26,68 @@ ITEMS_FOLDER = 'objetos'
 # Not sets: item icons and the shiny/female variant folders of the root.
 RESERVED = {ITEMS_FOLDER, 'shiny', 'female', 'hembra'}
 MAX_SETS = 64
+IMPORTED_LIST = 'sprites-importados.json'
+MAX_IMPORTED = 5000
+MAX_IMPORTED_SIZE = 20_000_000
+
+
+def _portable_files(source: Path) -> list[Path]:
+    """Images of an older folder: root, sets and their item/variant folders."""
+    found: list[Path] = []
+    pending = [(source, 0)]
+    while pending:
+        folder, depth = pending.pop(0)
+        for child in sorted(folder.iterdir()):
+            if _is_link(child):
+                continue
+            if child.is_dir():
+                if depth < 2:
+                    pending.append((child, depth + 1))
+            elif child.suffix.lower() in CUSTOM_EXTENSIONS and child.stat().st_size <= MAX_IMPORTED_SIZE:
+                found.append(child)
+                if len(found) >= MAX_IMPORTED:
+                    return found
+    return found
+
+
+def import_portable_sprites(source, destination, record) -> int:
+    """Copy the sprites kept next to the EXE into the fixed folder.
+
+    The originals stay where they are and nothing is overwritten. Each file is
+    copied once: a sprite deleted from the fixed folder does not come back.
+    """
+    source, destination, record = Path(source), Path(destination), Path(record)
+    if not source.is_dir() or _is_link(source) or source.resolve() == destination.resolve():
+        return 0
+    try:
+        known = json.loads(record.read_text(encoding='utf-8'))
+        known = known if isinstance(known, dict) else {}
+    except (OSError, ValueError):
+        known = {}
+    copied, changed = 0, False
+    try:
+        for file in _portable_files(source):
+            info = file.stat()
+            key, mark = str(file.resolve()), [info.st_size, info.st_mtime_ns]
+            if known.get(key) == mark:
+                continue
+            target = destination / file.relative_to(source)
+            if not target.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                temporary = target.with_name(target.name + '.tmp')
+                try:
+                    shutil.copy2(file, temporary)
+                    os.replace(temporary, target)
+                finally:
+                    temporary.unlink(missing_ok=True)
+                copied += 1
+            known[key], changed = mark, True
+    finally:
+        if changed:
+            temporary = record.with_name(record.name + '.tmp')
+            temporary.write_text(json.dumps(known, ensure_ascii=False), encoding='utf-8')
+            os.replace(temporary, record)
+    return copied
 
 
 def _is_link(path: Path) -> bool:

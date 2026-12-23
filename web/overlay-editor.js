@@ -302,6 +302,7 @@
       const response=await fetch('/api/overlay/sprite-sets');
       if(!response.ok)return;
       const data=await response.json(),input=$('sprite_set'),prior=select??input.value;
+      if(typeof data.folder==='string'){$('sprite-folder').textContent='Carpeta en este equipo: '+data.folder;$('sprite-folder').hidden=false}
       input.replaceChildren(new Option('Carpeta principal',''));
       for(const name of Array.isArray(data.sets)?data.sets:[])input.add(new Option(name,name));
       if([...input.options].some(o=>o.value===prior))input.value=prior;

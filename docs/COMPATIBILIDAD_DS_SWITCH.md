@@ -57,5 +57,3 @@ cada lugar, con sus niveles.
   Sacred Gold y Volt White 2. Perla, SoulSilver y Negro 2 están sin probar.
 - No se leen los nombres, los textos, las evoluciones ni la tabla de tipos del hack, ni los
   Pokémon de regalo, fijos o de entrenadores.
-- En HeartGold, SoulSilver y Sacred Gold, la Zona Safari, la Cueva y el Paso Acantilado y la
-  Cueva del Monte Plateado aún no tienen tarjeta en Rutas.

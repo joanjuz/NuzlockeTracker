@@ -3,6 +3,9 @@
 - Copias de seguridad automáticas de cada partida, con restauración y recuperación de partidas eliminadas.
 - Al eliminar la Partida principal ya no quedan sus datos importados, perfiles de OBS ni la credencial de Soul Link.
 - Juegos de DS: tipos, estadísticas base, movimientos y Pokémon salvajes por ruta leídos de tu propio `.nds`, también en ROM hacks. [Cómo usarlo](COMPATIBILIDAD_DS_SWITCH.md#datos-de-tu-rom-nds).
+- Actualización desde la aplicación: descarga la versión nueva, comprueba su huella y que arranque, guarda una copia de la partida y pide confirmación antes de reiniciar.
+- Los sprites personalizados tienen una carpeta fija, `%LOCALAPPDATA%\PokemonTracker\sprites_personalizados`, que no cambia con las versiones. Los que estén junto al EXE se copian una vez.
+- Añadidas a las rutas de HeartGold, SoulSilver y Sacred Gold la Zona Safari, la Cueva y el Paso Acantilado y la Cueva del Monte Plateado.
 
 # 1.7.1 — Tipos correctos en la cuarta generación
 

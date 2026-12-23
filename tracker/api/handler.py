@@ -41,6 +41,7 @@ ROUTES_POST = [
     *companion.ROUTES_POST,
     *state.ROUTES_POST,
     *commands.ROUTES_POST,
+    *update.ROUTES_POST,
 ]
 
 

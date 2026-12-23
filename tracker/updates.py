@@ -2,8 +2,8 @@
 
 Solo LEE https://api.github.com/repos/joanjuz/NuzlockeTracker/releases/latest
 (sin credenciales ni datos de la partida), la primera vez ~15 s después de
-arrancar y luego cada 24 h. Nunca descarga ni instala nada: la interfaz solo
-muestra un enlace a la página de la release. Cualquier fallo se registra y se
+arrancar y luego cada 24 h. Este módulo no descarga ni instala nada (eso lo
+pide el usuario; ver update_install.py). Cualquier fallo se registra y se
 ignora. POKEMON_TRACKER_NO_UPDATE_CHECK=1 desactiva las consultas de red.
 """
 from __future__ import annotations

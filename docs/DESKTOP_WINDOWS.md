@@ -69,7 +69,8 @@ DISTRIBUCION LIMPIA
 - El paquete excluye .bat, tests, scripts de diagnóstico, Git y la fuente del Worker.
 - El repositorio conserva los .bat temporalmente como alternativa para depuración;
   no los borres todavía hasta verificar que la versión de escritorio funciona.
-- Para actualizar, extrae la versión nueva en otra carpeta. Los datos guardados
+- Para actualizar, usa el botón Actualizar del aviso de versión nueva o extrae
+  la versión nueva en otra carpeta. Los datos guardados
   en %LOCALAPPDATA% no se reemplazan.
 
 SOLUCIONAR PROBLEMAS
@@ -97,9 +98,10 @@ LAYOUT PARA OBS
   de OBS, puede ser necesario refrescar la fuente para que relea el archivo.
 
 SPRITES PERSONALIZADOS (LAYOUT PARA OBS)
-- Coloca los PNG en la carpeta 'sprites_personalizados' junto al ejecutable.
-  Si Windows impide escribir junto al EXE, usa:
+- Coloca los PNG en esta carpeta, que no cambia al actualizar:
   %LOCALAPPDATA%\PokemonTracker\sprites_personalizados
+- Los que tengas en 'sprites_personalizados' junto al ejecutable se copian
+  alli una vez al abrir el programa. Los originales no se borran.
 - El nombre debe ser el número de la especie en la Pokédex nacional, con
   extensión .png: 25.png (Pikachu), 94.png (Gengar), 448.png (Lucario).
 - Formas de Alola: usa 37-alola.png (Vulpix), 38-alola.png (Ninetales),

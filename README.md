@@ -109,7 +109,7 @@ la distribución publicada se encuentra en GitHub Releases.
 
 Requiere **Microsoft Edge WebView2 Runtime**. Comprueba la firma Authenticode del EXE; no presupongas que está firmado. **Nunca descargues una ROM desde este proyecto**: no se incluyen juegos ni partidas.
 
-Los datos se conservan en `%LOCALAPPDATA%\PokemonTracker\runtime`. Para actualizar desde v1.6.0, cierra todas las ventanas y respalda esta carpeta. Extrae v1.7.1 en otra carpeta y abre el nuevo EXE: reutiliza tus datos locales. Conserva también sprites e iconos personalizados. El respaldo es privado y puede contener credenciales de Soul Link; no lo publiques. A diferencia de la preview de pruebas, el paquete estable no lleva `TRACKER_PREVIEW.json` y utiliza tu perfil habitual.
+Los datos se conservan en `%LOCALAPPDATA%\PokemonTracker\runtime`. Para actualizar desde v1.6.0, cierra todas las ventanas y respalda esta carpeta. Extrae v1.7.1 en otra carpeta y abre el nuevo EXE: reutiliza tus datos locales. Copia tus sprites e iconos personalizados a `%LOCALAPPDATA%\PokemonTracker\sprites_personalizados`, que no cambia con las versiones. El respaldo es privado y puede contener credenciales de Soul Link; no lo publiques. A diferencia de la preview de pruebas, el paquete estable no lleva `TRACKER_PREVIEW.json` y utiliza tu perfil habitual.
 
 ## Juegos compatibles
 
@@ -183,7 +183,8 @@ El tracker **no escribe en la RAM del emulador** ni edita ROMs o partidas.
 **Conexiones de red.** El tracker funciona en local y solo se conecta a Internet para:
 
 - Descargar sprites de Pokémon e iconos de objetos desde el repositorio público de PokeAPI en GitHub; se guardan en una caché local.
-- Comprobar una vez al día si hay una versión nueva, consultando la última release pública de este repositorio en GitHub. Solo muestra un aviso con el enlace; no descarga ni instala nada. Se desactiva con la variable de entorno `POKEMON_TRACKER_NO_UPDATE_CHECK=1`.
+- Comprobar una vez al día si hay una versión nueva, consultando la última release pública de este repositorio en GitHub. Muestra un aviso y no descarga nada por su cuenta. Se desactiva con la variable de entorno `POKEMON_TRACKER_NO_UPDATE_CHECK=1`.
+- Actualizarse, si pulsas **Actualizar** en ese aviso: descarga el EXE de la release, comprueba el SHA-256 publicado con ella y que arranque, y pide confirmación antes de sustituir el actual, que queda como `PokemonTracker.anterior.exe`.
 - Soul Link, si lo activas: con tu compañero directamente (red local o VPN) o a través del Worker de Cloudflare, enviando solo el estado compartido de la partida.
 - La vista de OBS por VPN, si la activas, que sirve en solo lectura las fuentes del overlay.
 
