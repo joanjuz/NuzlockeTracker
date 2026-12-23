@@ -29,6 +29,9 @@ const OverlayLayout = (() => {
     const statWidth=Math.ceil((c.stats_size||20)*12);
     result.stats={width:c.stats_direction==='column'?statWidth:Math.max(1,shown)*statWidth+Math.max(0,shown-1)*(c.stats_size||20)*.7,
       height:c.stats_direction==='column'?Math.max(1,shown)*line(c.stats_size||20):line(c.stats_size||20)+4};
+    // Room for the sprite and three lines: title, name and place.
+    const alertSize=c.alerts_size||24;
+    result.alerts={width:alertSize*22,height:Math.ceil(alertSize*4.6)};
     const layers=['sprites','names','hp'];
     if(c.items_in_composition)layers.push('items');
     if(c.info_in_composition)layers.push('info');

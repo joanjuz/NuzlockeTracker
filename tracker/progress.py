@@ -14,6 +14,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from .timeline import note_reading, note_stage, validated_timeline
 
 ORIGIN_CATEGORIES = ('route', 'fossil', 'gift', 'egg', 'trade')
 ORIGIN_KEY_PATTERN = re.compile(r'[0-9]{1,3}:[0-9]{1,10}\Z')
@@ -319,6 +320,10 @@ class RunProgress:
             or (value is not None and (type(value) is not int or not 0<=value<=0xffffffff))
             for key,value in baseline.items()):
             raise ValueError('Lectura histórica de cajas inválida')
+        if 'timeline' in data:
+            timeline = validated_timeline(data.pop('timeline'))
+            if timeline is not None:
+                data['timeline'] = timeline
         data.setdefault('revived_pending', [])
         data.setdefault('death_count', len(data['deaths']))
         RunProgress.isolate_level_caps(data)
@@ -365,6 +370,8 @@ class RunProgress:
             return False
         after['updated_at'] = datetime.now(timezone.utc).isoformat()
         self.data['level_caps'] = after
+        if after['current'] is not None and after['current'] != before['current']:
+            note_stage(self.data, next(s for s in after['stages'] if s['id'] == after['current']))
         self.persist()
         return True
 
@@ -450,8 +457,11 @@ class RunProgress:
         A missing Pokémon is not declared traded: the user must confirm that.
         """
         known = self.data['encounters']
-        changed = False
         members = [*(party or []), *(p for box in (boxes or {}).values() for p in box)]
+        in_party = [key for p in party or [] if self.encounter_record(p) and (key := pokemon_key(p))]
+        in_boxes = {int(number): [key for p in box if self.encounter_record(p) and (key := pokemon_key(p))]
+                    for number, box in (boxes or {}).items() if str(number).isdigit()}
+        changed = note_reading(self.data, in_party, in_boxes, set(known), not known and not self.data['deaths'])
         for p in members:
             record = self.encounter_record(p)
             if record is None:

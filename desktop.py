@@ -518,11 +518,11 @@ def create_desktop_window(backend, webview):
     """
     export_api = DesktopExportApi(backend.service)
 
-    def save_export(kind):
+    def save_export(kind, image=None):
         # Profiles swap the service without rebuilding the native window.
         export_api.service = backend.service
         export_api.overlay = getattr(backend, 'overlay', None)
-        return export_api.save_export(kind)
+        return export_api.save_export(kind) if image is None else export_api.save_export(kind, image)
 
     window = webview.create_window('Pokémon Tracker', backend.url,
                                   width=1220, height=850,

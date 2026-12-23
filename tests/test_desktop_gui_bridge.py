@@ -27,10 +27,12 @@ class GuiBridgeTests(unittest.TestCase):
             exposed = window.expose.call_args.args[0]
             self.assertTrue(inspect.isfunction(exposed))
             self.assertEqual(exposed.__name__, 'save_export')
-            self.assertEqual(list(inspect.signature(exposed).parameters), ['kind'])
+            self.assertEqual(list(inspect.signature(exposed).parameters), ['kind', 'image'])
             export_api.save_export.return_value = {'saved': True, 'name': 'sesion.json'}
             self.assertEqual(exposed('session'), {'saved': True, 'name': 'sesion.json'})
             export_api.save_export.assert_called_once_with('session')
+            exposed('summary', 'cG5n')
+            export_api.save_export.assert_called_with('summary', 'cG5n')
             self.assertIs(export_api.window, window)
 
     def test_native_export_resolves_active_profile_after_switch(self):

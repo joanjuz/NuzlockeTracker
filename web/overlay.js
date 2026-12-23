@@ -2,7 +2,7 @@
 /* Browser source reads six sanitized slots and a death total from the public API. */
 (() => {
   const args = new URLSearchParams(location.search);
-  const allowed = new Set(['all','sprites','names','hp','items','info','counter','graveyard','stats']);
+  const allowed = new Set(['all','sprites','names','hp','items','info','counter','graveyard','stats','alerts']);
   const layer = allowed.has(args.get('layer')) ? args.get('layer') : 'all';
   const slotArg = Number(args.get('slot'));
   const slot = Number.isInteger(slotArg) && slotArg >= 1 && slotArg <= 6 ? slotArg : null;
@@ -10,7 +10,7 @@
   const presetArg = (args.get('preset') || '').trim();
   const preset = presetArg.length >= 1 && presetArg.length <= 40 ? presetArg : '';
   const root = document.getElementById('overlay');
-  let settings = null, lastConfig = '', nodes = {};
+  let settings = null, lastConfig = '', nodes = {}, shownAlert = '';
   function applyGeometry(){
     const box=OverlayLayout.measure(settings,slot?1:6);
     const current=box[layer];
@@ -19,7 +19,7 @@
     css('--grave-cols',String(box.graveColumns));
     css('--grave-card-height',box.graveCardHeight+'px');
     css('--grave-gap',(settings.graveyard_gap??settings.gap??16)+'px');
-    for(const key of ['counter','stats','graveyard']){
+    for(const key of ['counter','stats','graveyard','alerts']){
       css('--'+key+'-width',box[key].width+'px');css('--'+key+'-height',box[key].height+'px');
     }
     root.dataset.frames=String(Boolean(settings.frame_enabled));
@@ -70,6 +70,12 @@
       if (type === 'stats') {
         group.className = 'overlay-stats';
         nodes.stats = group;
+        continue;
+      }
+      if (type === 'alerts') {
+        group.className = 'overlay-alerts';
+        nodes.alerts = group;
+        shownAlert = '';
         continue;
       }
       for (const n of (slot ? [slot] : [1,2,3,4,5,6])) {
@@ -150,6 +156,7 @@
     css('--hp-art-width','calc('+settings.slot_width+'px - '+(2*settings.hp_border_width)+'px)');
     css('--info-size',(settings.info_size||14)+'px');
     css('--stats-size',(settings.stats_size||20)+'px');
+    css('--alerts-size',(settings.alerts_size||24)+'px');
     css('--slot-frame',settings.slot_frame?'url("/overlay/slot-frame.png?v='+
       encodeURIComponent(settings.slot_frame_version||'0')+'")':'none');
     root.dataset.death=deathStyle();
@@ -274,6 +281,53 @@
       mk('span','stat-value',item).textContent=String(count(key));
     }
   }
+  // Alerts: one at a time, only for what happens while this source is open.
+  // ?sample=1 (editor preview) repeats an example of each kind instead.
+  const ALERT_TITLES={capture:'¡Nueva captura!',death:'Ha caído',stage:'Nueva etapa'};
+  const ALERT_OPTIONS={capture:'alerts_show_captures',death:'alerts_show_deaths',stage:'alerts_show_stages'};
+  const ALERT_SAMPLES=[{id:'s1',kind:'capture',nickname:'Ejemplo',species:'Pikachu',route:'Ruta 1'},
+    {id:'s2',kind:'death',nickname:'Ejemplo',species:'Pikachu',level:24,route:'Ruta 1'},{id:'s3',kind:'stage',name:'Primer gimnasio',cap:20}];
+  const sampling=args.get('sample')==='1';
+  const seenAlerts=new Set(), alertQueue=[];
+  let alertsReady=false, alertUntil=0, sampleIndex=0;
+  function alertText(event){
+    if(event.kind==='stage')return [String(event.name||''),Number.isInteger(event.cap)?'Límite de nivel '+event.cap:''];
+    const name=String(event.nickname||event.species||'');
+    const known=event.species&&event.species!==name?name+' · '+event.species:name;
+    return [known,[Number.isInteger(event.level)?'Nv. '+event.level:'',String(event.route||'')].filter(Boolean).join(' · ')];
+  }
+  function showAlert(group,event){
+    group.replaceChildren();
+    const card=mk('div','alert alert-'+event.kind,group);
+    if(event.image_rev)card.append(graveImage(event));
+    const text=mk('div','alert-text',card),[name,detail]=alertText(event);
+    mk('span','alert-title',text).textContent=event.kind==='capture'&&event.egg?'¡Nuevo huevo!':ALERT_TITLES[event.kind];
+    mk('span','alert-name',text).textContent=name;
+    if(detail)mk('span','alert-detail',text).textContent=detail;
+  }
+  function drawAlerts(state){
+    const group=nodes.alerts;
+    if(!group)return;
+    const known=(Array.isArray(state.events)?state.events:[]).filter(e=>e&&typeof e.id==='string'&&Object.prototype.hasOwnProperty.call(ALERT_TITLES,e.kind));
+    for(const event of known){
+      if(seenAlerts.has(event.id))continue;
+      seenAlerts.add(event.id);
+      if(alertsReady&&!sampling)alertQueue.push(event);
+    }
+    alertsReady=true;
+    const now=Date.now();
+    if(shownAlert&&now<alertUntil)return;
+    const wanted=e=>settings[ALERT_OPTIONS[e.kind]]!==false;
+    if(sampling&&ALERT_SAMPLES.some(wanted)&&!alertQueue.length){
+      while(!wanted(ALERT_SAMPLES[sampleIndex%3]))sampleIndex++;
+      alertQueue.push(ALERT_SAMPLES[sampleIndex++%3]);
+    }
+    let next=alertQueue.shift();
+    while(next&&!wanted(next))next=alertQueue.shift();
+    if(!next){if(shownAlert){shownAlert='';group.replaceChildren()}return;}
+    shownAlert=next.id;alertUntil=now+(settings.alerts_seconds||6)*1000;
+    showAlert(group,next);
+  }
   // Info: «Nv. 50», type badges, ★ when shiny and ♂/♀. Type names come from
   // the game data, so they are only ever written with textContent.
   const TYPE_SLUGS=new Set(['normal','fuego','agua','planta','electrico','hielo','lucha','veneno','tierra',
@@ -334,6 +388,7 @@
     drawCounter(state);
     drawGraveyard(state);
     drawStats(state);
+    drawAlerts(state);
     for (const p of state.party) {
       for(const type of visibleLayers()) {
         const el=nodes[type+':'+p.slot]; if(!el)continue;

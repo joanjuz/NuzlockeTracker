@@ -21,6 +21,7 @@ En Pokémon Tracker abre **OBS**, utiliza los botones **Copiar** y pega cada URL
 | Cementerio | http://127.77.87.1:28765/overlay?layer=graveyard |
 | Datos (nivel, tipos, shiny, sexo) | http://127.77.87.1:28765/overlay?layer=info |
 | Estadísticas de la partida | http://127.77.87.1:28765/overlay?layer=stats |
+| Avisos | http://127.77.87.1:28765/overlay?layer=alerts |
 | Cualquier fuente con un perfil fijo | añade `&preset=Nombre` al enlace |
 
 Cambia el valor slot=1 por cualquier posición entre 1 y 6 para crear **18 elementos independientes** y moverlos donde quieras en OBS. También puedes utilizar solo las tres filas, o la composición completa. El fondo de las fuentes es transparente. Recomendación inicial: 960 × 180 px por fila.
@@ -70,6 +71,14 @@ La pestaña **OBS** tiene guardado automático y una vista previa de la fuente r
 **Objetos:** muestra el objeto que lleva cada Pokémon en ese momento (Restos, Cinta Elección…); se vacía cuando lo consume o se lo quitas. Se usa como fuente aparte con `layer=items` o dentro de la composición, debajo de los motes, activando «Incluir objetos en composición». Tamaño y color configurables. «Mostrar objeto como» permite elegir **nombre, icono o icono y nombre**; el icono va encima del nombre y su tamaño es ajustable. Los iconos son los sprites de objetos de PokeAPI: se descargan una vez y quedan en la caché local de sprites; si un icono no existe o no hay conexión, se muestra el nombre. Las configuraciones guardadas antes de estas opciones siguen igual (solo nombre).
 
 **PS:** barra configurable con tres colores por umbral, estilos sólido/degradado/franjas, alto, borde y redondeo, relleno invertido, brillo, etiquetas (valor, porcentaje, ambos o ninguno), color y tamaño del texto. Se actualiza desde la lectura del juego, incluidos PS de combate. Puedes **importar dos PNG transparentes** (marco y relleno, hasta 2 MB cada uno) y activar cada uno por separado. El relleno PNG se recorta sin deformar la imagen a medida que cambia el porcentaje. Los PNG importados se guardan en `runtime/obs-hp-images/`. Usa imágenes con centro transparente para el marco.
+
+## Avisos
+
+La capa `layer=alerts` muestra una tarjeta al capturar un Pokémon, perderlo o cambiar de etapa, de una en una y durante los segundos que elijas (6 por defecto). Entre avisos queda vacía y transparente. En el editor puedes apagar cada tipo y cambiar el tamaño.
+
+- Es una fuente independiente: no aparece en la composición ni en las demás.
+- Solo avisa de lo que ocurre con la fuente abierta. Al abrir OBS o conectar una partida empezada no repite lo anterior.
+- Una captura guardada en una caja aparece cuando el Tracker vuelve a leer esa caja.
 
 ## Privacidad, persistencia y compatibilidad
 

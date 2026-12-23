@@ -51,6 +51,9 @@ DEFAULT: dict[str, Any] = {
     'graveyard_layout': 'custom', 'graveyard_gap': 16,
     'stats_show_captures': True, 'stats_show_deaths': True, 'stats_show_alive': True,
     'stats_show_missed': True, 'stats_direction': 'row', 'stats_size': 20,
+    # Avisos de capturas, muertes y etapas (fuente aparte).
+    'alerts_show_captures': True, 'alerts_show_deaths': True, 'alerts_show_stages': True,
+    'alerts_seconds': 6, 'alerts_size': 24,
 }
 ALLOWED = set(DEFAULT)
 VALID_FONTS = ('ttf', 'otf', 'woff', 'woff2')
@@ -87,6 +90,7 @@ RANGES: dict[str, tuple[int, int]] = {
     'item_size': (8, 60), 'item_icon_size': (12, 128),
     'graveyard_max': (1, 60), 'graveyard_columns': (1, 12), 'graveyard_sprite_size': (24, 256),
     'info_size': (8, 60), 'stats_size': (10, 80),
+    'alerts_seconds': (2, 15), 'alerts_size': (12, 80),
 }
 COLORS = frozenset({'name_color', 'name_outline', 'hp_background', 'hp_border', 'hp_good', 'hp_mid',
                     'hp_low', 'hp_text_color', 'item_color', 'frame_color'})
