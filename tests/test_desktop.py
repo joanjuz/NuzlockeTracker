@@ -6,8 +6,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from desktop import (LocalBackend, app_home, auto_migrate_local_checkout,
-                     import_legacy_runtime, legacy_runtime_candidates, main)
+from desktop import main
+from tracker.desktop_backend import LocalBackend
+from tracker.desktop_home import (app_home, auto_migrate_local_checkout,
+                                  import_legacy_runtime, legacy_runtime_candidates)
 
 
 class DesktopTests(unittest.TestCase):

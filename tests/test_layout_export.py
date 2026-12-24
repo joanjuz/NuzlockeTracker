@@ -11,7 +11,7 @@ import threading
 from tracker.layout_export import (
     BLANK_PNG, PartyLayoutExporter, blank_sprite, layout_directory, sprite_id, validate_png
 )
-from desktop import automatic_profile
+from tracker.desktop_home import automatic_profile
 
 
 class FakeService:
@@ -188,7 +188,7 @@ class LayoutTests(unittest.TestCase):
             if profile=='principal':
                 raise RuntimeError('Primera ventana abierta')
             return 'other-lock'
-        with patch('desktop.acquire_profile_lock',side_effect=locking):
+        with patch('tracker.desktop_home.acquire_profile_lock',side_effect=locking):
             self.assertEqual(automatic_profile('/tmp'),('segundo-jugador','other-lock'))
         self.assertEqual(calls,['principal','segundo-jugador'])
 

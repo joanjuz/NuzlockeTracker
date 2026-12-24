@@ -111,3 +111,17 @@ implica patrocinio ni autorización de sus titulares.
 - Movimientos posteriores a la séptima generación y lugares con Pokémon salvajes de cada
   versión de DS: `PokeAPI/pokeapi`, mismo commit. BSD-3-Clause, en `LICENSE_PokeAPI.md`.
 - Las rutas de Galar se seleccionan de la lista de lugares de PKHeX.
+
+## Combate
+
+Sin datos incluidos. La posición de los registros se comprobó en combates propios de Platino, Diamante
+y Blanco 2. La del rival en los juegos de 3DS parte de las direcciones publicadas por
+`accruenewblue/Citra-Tracker`; la de los movimientos en DS se contrastó con
+`Brian0255/NDS-Ironmon-Tracker`. No se ha copiado código de ninguno de los dos.
+
+## Movimientos por nivel
+
+`Learnsets.json` funciona sin conexión y se genera con `python tools/build_learnsets.py`;
+cada URL y su SHA-256 figuran en el JSON. Procede de `kwsch/PKHeX`, mismo commit que las
+tablas anteriores, carpetas `byte/levelup` y `byte/personal`. GPL-3.0, en `LICENSE.txt`.
+Una forma solo aparece si su lista es distinta de la forma normal.

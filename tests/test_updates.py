@@ -141,12 +141,12 @@ class CheckerTests(unittest.TestCase):
 
 class BackendWiringTests(unittest.TestCase):
     def test_checker_survives_profile_switch_and_stops_on_close(self):
-        from desktop import LocalBackend
+        from tracker.desktop_backend import LocalBackend
         from tracker.layout_export import BLANK_PNG, PartyLayoutExporter
         with tempfile.TemporaryDirectory() as temp, \
-                patch('desktop.PartyLayoutExporter', side_effect=lambda *a, **k:
+                patch('tracker.desktop_backend.PartyLayoutExporter', side_effect=lambda *a, **k:
                       PartyLayoutExporter(*a, downloader=lambda _: BLANK_PNG, **k)), \
-                patch('desktop.CompanionSync.start'):
+                patch('tracker.desktop_backend.CompanionSync.start'):
             backend = LocalBackend(Path(temp) / 'runtime', 'principal').start()
             try:
                 checker = backend.updates
@@ -162,8 +162,8 @@ class BackendWiringTests(unittest.TestCase):
                 close.assert_called_once_with()
 
     def test_enabled_backend_starts_one_checker(self):
-        from desktop import LocalBackend
-        with tempfile.TemporaryDirectory() as temp, patch('desktop.UpdateChecker') as factory:
+        from tracker.desktop_backend import LocalBackend
+        with tempfile.TemporaryDirectory() as temp, patch('tracker.desktop_backend.UpdateChecker') as factory:
             backend = LocalBackend(Path(temp) / 'runtime', 'principal', check_updates=True)
         factory.assert_called_once()
         self.assertTrue(factory.call_args.kwargs['enabled'])

@@ -142,6 +142,6 @@ Cada dato lleva su nivel de evidencia:
 | Sugerencia genérica de tipo | Solo se recomienda un tipo de movimiento |
 | Información no disponible | No hay datos de aprendizaje para esta partida |
 
-El Tracker no incluye tablas de aprendizaje (nivel, MT o tutores) y Definitive Game Data v1 no las exporta. Además, una ROM randomizada puede tener aprendizajes distintos del juego original. Por eso hoy el asesor solo sugiere tipos y nunca afirma que un Pokémon pueda aprender un movimiento concreto. La categoría «Disponible en datos verificables» se activa únicamente si un Pokémon del estado trae la lista `learnable_moves`, reservada para una importación futura que incluya aprendizajes.
+La ficha de cada Pokémon muestra los movimientos que aprende por nivel, pero el asesor no los usa: faltan las MT y los tutores, y Definitive Game Data v1 no exporta ninguno. Además, una ROM randomizada puede tener aprendizajes distintos del juego original. Por eso hoy el asesor solo sugiere tipos y nunca afirma que un Pokémon pueda aprender un movimiento concreto. La categoría «Disponible en datos verificables» se activa únicamente si un Pokémon del estado trae la lista `learnable_moves`, reservada para una importación futura que incluya aprendizajes.
 
 El asesor no cambia movimientos en el juego.

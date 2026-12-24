@@ -13,10 +13,12 @@ const focusedMove=content.contains(active)?active?.getAttribute('data-move-index
 content.innerHTML=portrait(p)
   +`<p class="subtitle">${esc(p.nature)} · ${esc(p.ability)} · ${itemIcon(p)}${esc(p.item)}</p>`
   +detailMoves(p)
+  +'<section id="detail-learnset" class="learnset" aria-live="polite"></section>'
   +detailBaseStats(p)
   +detailEvolutions(p)
   +detailOrigin(p)
   +detailTraining(p);
+renderLearnset(p);
 const title=content.querySelector('h2');if(title)title.id='detail-pokemon-title';
 if(focusedMove!==null&&$('detail').open){
   const replacement=content.querySelector('[data-move-index="'+focusedMove+'"]');
@@ -29,6 +31,49 @@ function detailMoves(p){
     `<button class="move move-button" data-move-index="${i}" ${list(p.moves)[i]?'':'disabled'}>${esc(m)} <span>↗</span></button>`
   );
   return `<div class="moves">${buttons.join('')}</div>`;
+}
+// Moves learned by level up to the current level. Asked for once per Pokémon, form and level.
+const learnsetCache=new Map();
+let learnsetRequest=0;
+function learnsetUrl(p){
+  const query=new URLSearchParams({species:String(num(p.species_id)),form:String(num(p.form||0))});
+  if(Number.isInteger(p.level)&&p.level>0)query.set('level',String(p.level));
+  // The partner may play another game; the data of the local ROM only describes the local one.
+  if(companionView)query.set('game',state?.game||'');
+  return '/api/learnset?'+query;
+}
+function learnsetHtml(p,data){
+  const known=new Set(list(p.moves).filter(Boolean)),moves=list(data?.moves);
+  const level=Number.isInteger(p.level)&&p.level>0?p.level:null;
+  const heading=`<h3>${level?'Movimientos hasta el nivel '+num(level):'Movimientos por nivel'}</h3>`;
+  if(!moves.length)return heading+'<p class="reference-note">No hay una lista de movimientos por nivel para este Pokémon en este juego.</p>';
+  const rows=moves.map(m=>{
+    const type=normalize(m.type||'').replace(/[^a-z]/g,'');
+    return `<li><button type="button" data-learned-move="${num(m.id)}"><span class="learnset-level">${m.level?'Nv. '+num(m.level):'Al evolucionar'}</span>`
+      +`<strong>${esc(m.name)}</strong>${m.type?`<span class="type-tag type-${type}">${esc(m.type)}</span>`:''}`
+      +`${known.has(m.id)?'<small>Lo tiene ahora</small>':''}</button></li>`;
+  }).join('');
+  return heading+(level?'':'<p class="reference-note">El juego no guarda el nivel de los Pokémon de las cajas: se muestran todos, con el nivel de cada uno.</p>')
+    +`<ul class="learnset-list">${rows}</ul>`
+    +`<p class="reference-note">${esc(data.source||'')}${data.from_rom?'':'. Un juego modificado o aleatorizado puede enseñar otros.'}</p>`;
+}
+async function renderLearnset(p){
+  const box=$('detail-learnset');if(!box)return;
+  const request=++learnsetRequest;
+  if(p.egg===true){box.innerHTML='';return}
+  const url=learnsetUrl(p),key=[url,state?.game,state?.rom_data?.active].join('|');
+  if(!learnsetCache.has(key)){
+    try{
+      const data=await getJSON(url);
+      if(learnsetCache.size>200)learnsetCache.clear();
+      learnsetCache.set(key,data);
+      if(request===learnsetRequest)$('detail-learnset').innerHTML=learnsetHtml(p,data);
+    }catch(error){
+      if(request===learnsetRequest)$('detail-learnset').innerHTML='<p class="reference-note">No se pudieron cargar los movimientos por nivel.</p>';
+    }
+    return;
+  }
+  box.innerHTML=learnsetHtml(p,learnsetCache.get(key));
 }
 function detailBaseStats(p){
   if(!(p.base_stats&&typeof p.base_stats==='object'))return '';
@@ -102,9 +147,12 @@ function refreshOpenDetail(snapshot){
   else $('detail').close();
 }
 $('close-detail').onclick=()=>$('detail').close();
-$('detail-content').addEventListener('click',event=>{const button=event.target.closest('[data-move-index]');if(button&&detailPokemon)openMove(detailPokemon,Number(button.dataset.moveIndex))});
+$('detail-content').addEventListener('click',event=>{const button=event.target.closest('[data-move-index]');if(button&&detailPokemon)openMove(detailPokemon,Number(button.dataset.moveIndex));const learned=event.target.closest('[data-learned-move]');if(learned)openMoveSheet(Number(learned.dataset.learnedMove))});
 async function openMove(p,index){
-  const id=Number(list(p.moves)[index]);
+  return openMoveSheet(Number(list(p.moves)[index]),list(p.move_pp)[index],list(p.move_pp_ups)[index]);
+}
+// Without PP it is only the reference of the move: this Pokémon may not have it now.
+async function openMoveSheet(id,pp,ups){
   if(!Number.isInteger(id)||id<1)return;
   const request=++moveRequest;
   $('move-content').innerHTML='<h2 id="move-title">Movimiento</h2><p class="subtitle">Cargando ficha…</p>';
@@ -114,7 +162,7 @@ async function openMove(p,index){
     const m=await response.json();
     if(!response.ok)throw Error(m.error||'No se pudo cargar el movimiento.');
     if(request!==moveRequest)return;
-    $('move-content').innerHTML=moveSheet(m,id,list(p.move_pp)[index],list(p.move_pp_ups)[index]);
+    $('move-content').innerHTML=moveSheet(m,id,pp,ups);
   }catch(e){
     if(request===moveRequest)$('move-content').innerHTML=`<h2 id="move-title">Movimiento</h2><p>${esc(e.message)}</p>`;
   }

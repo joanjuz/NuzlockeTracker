@@ -270,11 +270,11 @@ class ExtractedPiecesTests(unittest.TestCase):
 
     def test_read_party_uses_species_limit_of_generation(self):
         self.use('Pokémon X 1.0', RecordingGen6Memory(PROFILES['Pokémon X 1.0']))
-        with patch('tracker.service.decode_party', return_value=[None] * 6) as decode:
+        with patch('tracker.service.polling.decode_party', return_value=[None] * 6) as decode:
             self.service._read_party()
         self.assertEqual(decode.call_args.kwargs, {'max_species': 721})
         self.use('Ultra Moon 1.0', RecordingGen7Memory())
-        with patch('tracker.service.decode_party', return_value=[None] * 6) as decode:
+        with patch('tracker.service.polling.decode_party', return_value=[None] * 6) as decode:
             self.service._read_party()
         self.assertEqual(decode.call_args.kwargs, {'max_species': 807})
 
@@ -323,7 +323,7 @@ class ExtractedPiecesTests(unittest.TestCase):
         self.use(profile.name, RecordingGen6Memory(profile, with_box=False))
         self.service.diagnostic = {}
         found = {str(n): [None] * 30 for n in range(1, 32)}
-        with patch('tracker.service.search_pc_memory',
+        with patch('tracker.service.polling_gen6.search_pc_memory',
                    return_value=(0x08C00000, found, {'searched': 1})) as search:
             self.service.scan_next = 1
             for _ in range(30):
@@ -340,10 +340,10 @@ class ExtractedPiecesTests(unittest.TestCase):
         profile = PROFILES['Pokémon Y 1.0']
         self.use(profile.name, RecordingGen6Memory(profile, with_box=False))
         self.service.diagnostic = {}
-        with patch('tracker.service.search_pc_memory', side_effect=OSError('x' * 300)):
+        with patch('tracker.service.polling_gen6.search_pc_memory', side_effect=OSError('x' * 300)):
             self.assertEqual(self.service._gen6_search_pc(), (None, None))
         self.assertEqual(self.service.diagnostic['gen6_box_search'], {'error': 'x' * 120})
-        with patch('tracker.service.search_pc_memory', side_effect=DiscoveryCancelled('stop')):
+        with patch('tracker.service.polling_gen6.search_pc_memory', side_effect=DiscoveryCancelled('stop')):
             with self.assertRaises(DiscoveryCancelled):
                 self.service._gen6_search_pc()
 

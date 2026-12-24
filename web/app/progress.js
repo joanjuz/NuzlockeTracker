@@ -85,7 +85,7 @@ function renderLevelCapIndicators(snapshot){
   if(typeof renderCapsProposal==='function')renderCapsProposal();
 }
 
-// --- Automatic stage advance (opt-in): the service decides; this only shows what happened and offers to undo it.
+// --- Automatic stage advance: the service decides; this only shows what happened and offers to undo it.
 let capAutoDismissed='';
 try{capAutoDismissed=localStorage.getItem('progressive-cap-auto-dismissed')||''}catch(e){}
 function levelCapAutoEvent(snapshot){
@@ -96,11 +96,15 @@ function levelCapAutoEvent(snapshot){
 }
 function levelCapAutoText(event){
   const from=`«${event.from_stage.name}» (Nv. ${num(event.from_stage.cap)})`,to=`«${event.to_stage.name}» (Nv. ${num(event.to_stage.cap)})`;
+  if(event.kind==='advance'){
+    const team=list(event.members).map(p=>`${p?.name} (Nv. ${num(p?.level)})`);
+    const names=team.length>1?team.slice(0,-1).join(', ')+' y '+team.at(-1):team.join('');
+    return `Nueva etapa: ${to}. ${names} superan el límite de ${from}.`;
+  }
   const rise=`${event.pokemon} subió del nivel ${num(event.from_level)} al ${num(event.to_level)} y superó el límite de ${from}.`;
-  return event.kind==='advance'?`Etapa avanzada automáticamente a ${to}. ${rise}`
-    :event.reason==='unverified_level_up'
-      ?`${event.pokemon} pasó del nivel ${num(event.from_level)} al ${num(event.to_level)} y superó el límite de ${from}. El Tracker no puede distinguir una subida de nivel de cargar un estado guardado. Confirma si quieres pasar a ${to}.`
-      :`${rise} La siguiente etapa, ${to}, tiene un límite menor: no se avanzó automáticamente.`;
+  return event.reason==='one_above'
+    ?`${rise} La etapa cambia sola cuando lo superen dos o más; si ya la terminaste, pasa a ${to}.`
+    :`${rise} La siguiente etapa, ${to}, tiene un límite menor: no se avanzó automáticamente.`;
 }
 function renderLevelCapAuto(snapshot){
   const box=$('level-cap-auto-notice');if(!box)return;
@@ -165,8 +169,8 @@ function renderCapsCurrent(){
     +(view.removed_current?removedNotice(view.removed_current):'')
     +`<label>Elegir la etapa vigente<select id="caps-select">${options}</select></label>`
     +`<label class="checkbox caps-show"><input type="checkbox" id="caps-show"${view.show?' checked':''}> Mostrar el límite en la cabecera y en las fichas</label>`
-    +`<label class="checkbox caps-auto"><input type="checkbox" id="caps-auto" aria-describedby="caps-auto-note"${auto.enabled===true?' checked':''}${auto.read_only===true?' disabled':''}> Sugerir la siguiente etapa al superar el límite</label>`
-    +`<p class="caps-note" id="caps-auto-note">${auto.read_only===true?'Esta opción la configuró una versión más nueva del tracker y no se cambia aquí.':'Desactivado de forma predeterminada. Detecta un aumento de nivel por encima del límite entre lecturas recientes del mismo equipo y propone la siguiente etapa. Requiere tu confirmación: no se puede distinguir una subida real de cargar un estado guardado. No propone al abrir una partida, reconectar, importar datos o cambiar el equipo. No modifica el juego.'}</p>`
+    +`<label class="checkbox caps-auto"><input type="checkbox" id="caps-auto" aria-describedby="caps-auto-note"${auto.enabled===true?' checked':''}${auto.read_only===true?' disabled':''}> Cambiar de etapa automáticamente según el nivel del equipo</label>`
+    +`<p class="caps-note" id="caps-auto-note">${auto.read_only===true?'Esta opción la configuró una versión más nueva del tracker y no se cambia aquí.':'La etapa avanza cuando dos o más Pokémon del equipo superan su límite. Puedes deshacer el cambio, y la etapa que elijas a mano se respeta hasta que otro Pokémon supere el límite. Con uno solo, únicamente se sugiere. No modifica el juego.'}</p>`
     +`</div>`+capsTeam(current);
 }
 function removedNotice(removed){

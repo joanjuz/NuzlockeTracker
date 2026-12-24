@@ -443,8 +443,8 @@ class ServiceTests(unittest.TestCase):
         service = TrackerService(self.root / 'state.json')
         self.addCleanup(service.close_reader)
         service.config = {'game': name, 'mode': 'memory', 'pid': None, 'port': 24689}
-        for target in (patch('tracker.service.list_emulator_instances', return_value=[]),
-                       patch('tracker.service.open_reader', lambda *_: DesmumeReader(GAMES[name], process))):
+        for target in (patch('tracker.service.connection.list_emulator_instances', return_value=[]),
+                       patch('tracker.service.connection.open_reader', lambda *_: DesmumeReader(GAMES[name], process))):
             target.start()
             self.addCleanup(target.stop)
         return service

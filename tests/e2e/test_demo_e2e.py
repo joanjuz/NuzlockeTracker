@@ -53,6 +53,7 @@ TABS = {
     'boxes': ('Tus cajas', 'boxes-view'),
     'places': ('Rutas', 'places-view'),
     'progress': ('Progreso', 'progress-view'),
+    'battle': ('Combate', 'battle-view'),
     'dead': ('Muertos', 'dead-view'),
     'analysis': ('Análisis del equipo', 'analysis-view'),
     'overlay': ('Diseñar overlay para OBS', 'overlay-view'),
@@ -264,6 +265,80 @@ class DemoBrowserTests(unittest.TestCase):
         self.open_tab('party')
         self.page.wait_for_load_state('networkidle')
         self.assert_clean()
+
+    def test_moves_learned_up_to_the_current_level(self) -> None:
+        self.open_tracker()
+        self.page.locator('#party > article.card').first.click()
+        section = self.page.locator('#detail-learnset')
+        expect(section.locator('h3')).to_have_text(re.compile(r'^Movimientos hasta el nivel \d+$'))
+        expect(section.locator('li').first).to_be_visible()
+        level = int((section.locator('h3').text_content() or '').split()[-1])
+        shown = [int(t.split()[-1]) for t in section.locator('.learnset-level').all_text_contents() if t.startswith('Nv.')]
+        self.assertTrue(shown and max(shown) <= level and shown == sorted(shown, reverse=True))
+        section.locator('button').first.click()
+        expect(self.page.locator('#move-content h2')).to_have_text(section.locator('strong').first.text_content() or '-')
+
+    def test_battle_tab_shows_both_sides_and_the_moves_seen(self) -> None:
+        self.open_tracker()
+        self.open_tab('battle')
+        expect(self.page.locator('#battle-status')).to_contain_text('Cuando empiece un combate')
+        self.page.evaluate("command({action:'demo',scenario:'battle'})")
+        try:
+            expect(self.page.locator('#battle-rival h3')).to_have_text('Gyarados')
+            expect(self.page.locator('#battle-rival [data-battle-move]')).to_have_count(2)
+            expect(self.page.locator('#battle-mine h3')).to_have_text('Misa')
+            expect(self.page.locator('#battle-others')).to_contain_text('Ampharos')
+            expect(self.page.locator('#battle-view')).not_to_contain_text('Snorlax')
+            expect(self.page.locator('#battle-log li').first).to_contain_text('Gyarados usó Cascada')
+            self.page.locator('#battle-learnset summary').click()
+            expect(self.page.locator('#battle-learnset-list li').first).to_be_visible()
+            self.page.locator('#battle-rival [data-battle-move]').first.press('Enter')
+            expect(self.page.locator('#move-content')).to_contain_text('Danza Dragón')
+            self.page.locator('#close-move').click()
+            for width in (1280, 390):
+                self.page.set_viewport_size({'width': width, 'height': 800})
+                self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth-innerWidth'), 0)
+        finally:
+            self.page.evaluate("command({action:'demo',scenario:'normal'})")
+        expect(self.page.locator('#battle-field')).to_be_hidden()
+        self.assert_clean()
+
+    def test_obs_editor_shows_one_group_at_a_time(self) -> None:
+        self.open_tracker()
+        self.open_tab('overlay')
+        frame = self.page.frame_locator('#overlay-editor-frame')
+        expect(frame.locator('#status')).to_contain_text('Listo')
+        groups = frame.locator('.group:visible')
+        expect(groups).to_have_count(1)
+        expect(frame.locator('#preview-stage')).to_be_visible()
+        tabs = frame.locator('[role=tab]')
+        for index in range(tabs.count()):
+            tabs.nth(index).click()
+            expect(groups).to_have_count(1)
+            expect(groups).to_have_attribute('id', tabs.nth(index).get_attribute('aria-controls') or '-')
+            self.page.wait_for_function('document.documentElement.scrollHeight < 2100')
+        # Keyboard: one stop for the whole list, arrows move inside it.
+        tabs.first.focus()
+        self.page.keyboard.press('ArrowRight')
+        expect(tabs.nth(1)).to_be_focused()
+        expect(tabs.nth(1)).to_have_attribute('aria-selected', 'true')
+        self.assertEqual(frame.locator('[role=tab][tabindex="0"]').count(), 1)
+        # The preview follows the section being edited.
+        frame.locator('#tab-texts').click()
+        frame.locator('#info_size').focus()
+        expect(frame.locator('#preview-layer')).to_have_value('info')
+
+    def test_obs_death_alert_test_shows_a_sprite(self) -> None:
+        self.open_tracker()
+        self.open_tab('overlay')
+        frame = self.page.frame_locator('#overlay-editor-frame')
+        expect(frame.locator('#status')).to_contain_text('Listo')
+        frame.locator('#tab-alerts').click()
+        frame.locator('#alert-kind').select_option('death')
+        frame.locator('#alert-test').click()
+        picture = frame.frame_locator('#preview-frame').locator('.alert-death .alert-media img')
+        expect(picture).to_be_visible()
+        self.assertGreater(picture.evaluate('i => i.decode().then(() => i.naturalWidth)'), 0)
 
     def test_detail_dialog_opens_and_closes_with_keyboard(self) -> None:
         self.open_tracker()

@@ -43,4 +43,8 @@ function loadShared(context, names = ['esc', 'num', 'list', 'GAME_FAMILIES', 'GE
   return context;
 }
 
-module.exports = { APP_SCRIPTS, loadShared, read, scripts, slice, source };
+// Code of a page split into several files, in the order its own <script> tags load it.
+const pageSource = (page, skip = []) => [...read(page).matchAll(/<script src="\/([\w/-]+\.js)"><\/script>/g)]
+  .map(m => m[1]).filter(file => file !== 'theme.js' && file !== 'overlay-layout.js' && !skip.includes(file)).map(read).join('\n');
+
+module.exports = { APP_SCRIPTS, loadShared, read, scripts, slice, source, pageSource };

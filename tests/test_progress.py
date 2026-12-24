@@ -24,7 +24,7 @@ class ProgressTests(unittest.TestCase):
   self.service.update(boxes={'1':party});self.assertFalse(self.service.snapshot()['progress']['deaths'])
   self.service.update(party=party,stale=False);self.assertEqual(len(self.service.snapshot()['progress']['deaths']),1)
  def test_origin_classification_without_hardcoding_species_and_persists(self):
-  from tracker.progress import RunProgress,origin_category,pokemon_key
+  from tracker.progress import RunProgress, origin_category, pokemon_key
   p=dict(self.service.team[0])
   self.assertEqual(origin_category(p),'route')
   hatched=dict(p,egg=False,egg_location_id=30001)
@@ -233,7 +233,7 @@ class ProgressTests(unittest.TestCase):
    self.service.handle({'action':'revive','key':key,'decrement_counter':'yes'})
 
  def test_soullink_reply_records_source_and_persists(self):
-  from tracker.progress import RunProgress,pokemon_key
+  from tracker.progress import RunProgress, pokemon_key
   path=Path(self.tmp.name)/'soullink-progress.json'
   progress=RunProgress(path)
   mon=copy.deepcopy(self.service.team[0])

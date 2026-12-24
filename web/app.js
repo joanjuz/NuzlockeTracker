@@ -35,6 +35,7 @@ $('eyebrow').hidden=!companionView&&!state.demo;
 renderMini();
 renderLevelCapIndicators(state);
 $('dead-count').textContent=Object.keys(state.progress?.deaths||{}).length;
+renderBattleMark();
 renderActiveView();
 $('demo-tools').hidden=!state.demo;
 if(state.demo){$('demo-scenario').value=state.demo_scenario;$('box').value=state.selected_box;}

@@ -1,11 +1,13 @@
-"""Optional confirmed suggestions for advancing manual level-cap stages.
+"""Automatic change of the manual level-cap stage, from the levels of the team.
+
+When two or more Pokémon of the team are above the cap of the current stage in
+two readings in a row, the run has moved on: the stage advances by itself. One
+Pokémon alone only gets a suggestion, because it may simply be over-levelled.
 
 Kept apart from the stage list on purpose: the ``level_caps`` block inside the
 progress file is not changed in shape, so earlier versions of the tracker keep
-reading it. This module stores one switch per run and game in its own small
-file and detects a level increase across the cap from recent live readings.
-Loading a save state can look identical, so every crossing needs confirmation.
-This module never reads or writes game memory.
+reading it. This module stores its switch per run and game in its own small
+file. It never reads or writes game memory.
 """
 from __future__ import annotations
 
@@ -24,6 +26,8 @@ VERSION = 1
 MAX_BYTES = 4096
 # A level-up must be seen again in the next reading, and soon, before it counts.
 CONFIRM_SECONDS = 30.0
+# One over-levelled Pokémon does not mean that the stage is over.
+TEAM_OVER_CAP = 2
 
 
 def _key(p: Any) -> str | None:
@@ -96,12 +100,15 @@ class LevelUpWatcher:
 
 
 class LevelCapsAuto:
-    """The per-run, per-game switch (off by default) and the last automatic event of this session."""
+    """The per-run, per-game switch (on unless turned off) and the last automatic event of this session."""
 
     def __init__(self, path: str | os.PathLike[str]) -> None:
         self.path = Path(path)
-        self.enabled = False
+        self.enabled = not self.path.exists()  # A damaged or newer file leaves it off.
         self.read_only = False
+        # Stage chosen by hand while part of the team was already above its cap: those do not count.
+        self.held: tuple[str, frozenset[str]] | None = None
+        self.over: tuple[str, frozenset[str], float] | None = None
         self.event: JSONDict | None = None
         self.watcher = LevelUpWatcher()
         try:
@@ -113,8 +120,20 @@ class LevelCapsAuto:
                         self.read_only = True
                     elif type(data.get('enabled')) is bool:
                         self.enabled = data['enabled']
+                        self.held = self._saved_hold(data.get('held'))
         except (OSError, ValueError):
             pass
+
+    @staticmethod
+    def _saved_hold(block: Any) -> tuple[str, frozenset[str]] | None:
+        if not isinstance(block, dict) or not isinstance(block.get('stage'), str) or not isinstance(block.get('pokemon'), list):
+            return None
+        return block['stage'], frozenset(k for k in block['pokemon'][:6] if isinstance(k, str))
+
+    def reset(self) -> None:
+        """Start again from the next reading (reconnection, another game, imported data...)."""
+        self.watcher.reset()
+        self.over = None
 
     def check_writable(self) -> None:
         if self.read_only:
@@ -127,39 +146,92 @@ class LevelCapsAuto:
         self.check_writable()
         if enabled == self.enabled:
             return False
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.path.with_name(self.path.name + '.tmp')
-        temporary.write_text(json.dumps({'format': FORMAT, 'version': VERSION, 'enabled': enabled,
-                                         'updated_at': datetime.now(timezone.utc).isoformat()}), encoding='utf-8')
-        os.replace(temporary, self.path)
-        self.enabled = enabled
-        # Turning it on never acts on what is already on screen: start from a fresh baseline.
-        self.watcher.reset()
+        self._save(enabled, None)
+        self.enabled, self.held = enabled, None
+        self.reset()
         self.event = None
         return True
+
+    def _save(self, enabled: bool, held: tuple[str, frozenset[str]] | None) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = self.path.with_name(self.path.name + '.tmp')
+        document: JSONDict = {'format': FORMAT, 'version': VERSION, 'enabled': enabled,
+                              'updated_at': datetime.now(timezone.utc).isoformat()}
+        if held is not None:
+            document['held'] = {'stage': held[0], 'pokemon': sorted(held[1])}
+        temporary.write_text(json.dumps(document), encoding='utf-8')
+        os.replace(temporary, self.path)
+
+    def chosen_by_hand(self, party: Any, caps: JSONDict) -> None:
+        """The player's choice wins: the members already above that cap never move it again.
+
+        It advances by itself once another Pokémon goes above the cap.
+        """
+        self.reset()
+        self.event = None
+        cap = caps.get('current_cap')
+        above = frozenset(k for k, p in party_levels(party).items() if cap is not None and p['level'] > cap)
+        held = (caps['current'], above) if above else None
+        if held == self.held or self.read_only:
+            return
+        self.held = held
+        try:
+            self._save(self.enabled, held)
+        except OSError:
+            pass  # Still respected while the tracker is open.
 
     def view(self) -> JSONDict:
         return {'enabled': self.enabled, 'read_only': self.read_only,
                 'event': None if self.event is None else dict(self.event)}
 
+    def _advance(self, party: Any, caps: JSONDict) -> JSONDict | None:
+        """The stage that fits the team, when two readings in a row show it above the current cap."""
+        stages, index = caps['stages'], caps['current_index']
+        current, members, now = stages[index], party_levels(party), self.watcher.clock()
+        above = frozenset(k for k, p in members.items() if p['level'] > current['cap'])
+        previous, self.over = self.over, (current['id'], above, now)
+        if previous is None or previous[0] != current['id'] or now - previous[2] > CONFIRM_SECONDS:
+            return None
+        above &= previous[1]
+        if len(above) < TEAM_OVER_CAP:
+            return None
+        if self.held is not None and self.held[0] == current['id'] and above <= self.held[1]:
+            return None
+        target = index
+        # A lower cap next is left to the player: the list does not follow the levels there.
+        while (target + 1 < len(stages) and stages[target + 1]['cap'] >= stages[target]['cap']
+               and sum(members[k]['level'] > stages[target]['cap'] for k in above) >= TEAM_OVER_CAP):
+            target += 1
+        if target == index:
+            return None
+        self.over = None
+        return {**self._event('advance', current, stages[target]),
+                'members': [dict(members[k]) for k in members if k in above]}
+
+    @staticmethod
+    def _event(kind: str, current: JSONDict, following: JSONDict) -> JSONDict:
+        return {'id': secrets.token_hex(6), 'kind': kind, 'at': datetime.now(timezone.utc).isoformat(),
+                'from_stage': {'id': current['id'], 'name': current['name'], 'cap': current['cap']},
+                'to_stage': {'id': following['id'], 'name': following['name'], 'cap': following['cap']}}
+
     def decide(self, party: Any, caps: JSONDict) -> JSONDict | None:
         """One live reading plus the current caps view -> an event to apply, or None.
 
-        Every crossing suggests the next stage. Restoring a save state with the
-        same team looks like a level-up, so the player must confirm. At most one
-        event per reading; decreasing caps have their own explanation.
+        ``advance`` is applied by the service and can be undone; ``suggest``
+        (one Pokémon above the cap, or a lower cap next) waits for the player.
         """
         usable = self.enabled and caps.get('status') == 'ok' and caps.get('current_index') is not None
         crossing = self.watcher.observe(party, caps.get('current_cap') if usable else None)
-        if crossing is None:
+        if not usable:
+            self.over = None
             return None
+        advance = self._advance(party, caps)
+        if advance is not None:
+            return advance
         stages, index = caps['stages'], caps['current_index']
-        if index + 1 >= len(stages):
+        if crossing is None or index + 1 >= len(stages):
             return None
         current, following = stages[index], stages[index + 1]
-        return {'id': secrets.token_hex(6), 'kind': 'suggest',
-                'reason': 'decreasing_cap' if following['cap'] < current['cap'] else 'unverified_level_up',
-                'at': datetime.now(timezone.utc).isoformat(), 'pokemon': crossing['name'],
-                'from_level': crossing['from'], 'to_level': crossing['to'],
-                'from_stage': {'id': current['id'], 'name': current['name'], 'cap': current['cap']},
-                'to_stage': {'id': following['id'], 'name': following['name'], 'cap': following['cap']}}
+        return {**self._event('suggest', current, following),
+                'reason': 'decreasing_cap' if following['cap'] < current['cap'] else 'one_above',
+                'pokemon': crossing['name'], 'from_level': crossing['from'], 'to_level': crossing['to']}

@@ -1,7 +1,12 @@
 # Sin publicar
 
+- Pestaña «Combate»: tu Pokémon y el del rival, con los movimientos que cada uno va usando, su eficacia y los demás Pokémon del rival que ya has visto. Juegos de DS; en 3DS está en pruebas y en Switch aún no está disponible. [Cómo funciona](COMBATE.md).
 - Avisos de OBS personalizables por separado para captura, muerte y cambio de etapa: tarjeta o Pokémon en grande, animaciones de entrada, salida y efecto (por ejemplo, de color a blanco y negro), textos, colores, fondo, posición y duración propios.
 - Imagen y sonido propios en cada aviso, y botón «Probar aviso» que lo muestra en la vista previa y en OBS. Se guardan en la exportación de OBS. [Cómo usarlos](OBS_OVERLAYS.md#avisos).
+- «Probar aviso» en Muerte siempre muestra un sprite, aunque no haya una partida conectada. Si el sprite real aún se está descargando, el aviso lo vuelve a pedir enseguida.
+- Ficha del Pokémon: movimientos que aprende hasta su nivel actual, con los que ya tiene marcados. En los juegos de DS salen de tu `.nds` si lo has importado.
+- La etapa de Progreso cambia sola cuando dos o más Pokémon del equipo superan su límite de nivel, con opción de deshacer. Está activado de forma predeterminada. [Cómo funciona](LIMITES_NIVEL.md#cambio-automático-de-etapa).
+- Editor de OBS repartido en pestañas, con la vista previa siempre encima. Los enlaces y los ajustes guardados no cambian.
 
 # 1.8.0 — Copias de seguridad, avisos en OBS y resumen de la aventura
 

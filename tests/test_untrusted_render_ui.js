@@ -17,9 +17,10 @@ const assertInert = (html, label) => {
 // --- card(), portrait(), detail() ---
 const elements = {};
 const $ = id => elements[id] ||= {innerHTML: '', contains: () => false, querySelector: () => null, open: false};
-const ctx = {$, document: {activeElement: null}, detailPokemon: null, detailSignature: '', selected: null};
+const ctx = {$, URLSearchParams, companionView: false, state: null, getJSON: async () => ({moves: []}), document: {activeElement: null}, detailPokemon: null, detailSignature: '', selected: null};
 vm.createContext(ctx);
 loadShared(ctx);
+vm.runInContext(sliceFile('app/helpers.js', 'function normalize(', '\n'), ctx);
 vm.runInContext(source.split(/\r?\n/).find(line => line.startsWith('const labels=')), ctx);
 vm.runInContext(sliceFile('app/team.js', 'function portrait(', '\n// Party cards repaint'), ctx);
 vm.runInContext(sliceFile('app/detail.js', 'function openDetail(', '\n// Keeps an open detail dialog'), ctx);
@@ -46,6 +47,18 @@ assert.match(detailHtml, /Nivel de encuentro: —/);
 assert.match(detailHtml, /<td>PS<\/td><td>—<\/td><td>—<\/td>/, 'IV/EV hostiles no se interpolan');
 assert.match(detailHtml, /<td>Ataque<\/td><td>1<\/td>/, 'IV válidos se conservan');
 assert.equal((detailHtml.match(/class="evolution-option"/g) || []).length, 1, 'Evoluciones inválidas se omiten');
+
+// Moves by level: what the server or a ROM names is text; the ones it has now are marked.
+const learnset = ctx.learnsetHtml({level: 20, moves: [85]}, {source: HOSTILE, from_rom: true,
+  moves: [{id: 85, level: 18, name: 'Rayo', type: 'Eléctrico'}, {id: HOSTILE, level: HOSTILE, name: HOSTILE, type: HOSTILE}, {id: 45, level: 0, name: 'Gruñido'}]});
+assertInert(learnset, 'learnsetHtml');
+assert.match(learnset, /Movimientos hasta el nivel 20/);
+assert.match(learnset, /data-learned-move="85"><span class="learnset-level">Nv\. 18<\/span><strong>Rayo<\/strong><span class="type-tag type-electrico">Eléctrico<\/span><small>Lo tiene ahora<\/small>/);
+assert.match(learnset, /Al evolucionar<\/span><strong>Gruñido/);
+assert.equal((learnset.match(/Lo tiene ahora/g) || []).length, 1);
+assert.match(ctx.learnsetHtml({}, {moves: [{id: 1, level: 5, name: 'x'}], source: 'Referencia USUM'}), /no guarda el nivel[^]*Referencia USUM\. Un juego modificado/);
+assert.match(ctx.learnsetHtml({level: 5}, {moves: []}), /No hay una lista/);
+assert.equal(ctx.learnsetUrl({species_id: 25, form: 1, level: 20}), '/api/learnset?species=25&form=1&level=20');
 
 // Legitimate values render unchanged, including numeric strings.
 const normal = ctx.card({species_id: 25, species: 'Pikachu', nickname: 'Chispa', level: 30, hp: 40, max_hp: 80,

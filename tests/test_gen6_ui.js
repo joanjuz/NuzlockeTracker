@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path');
 const app=require('./ui_shared.js').source;
 const html=fs.readFileSync(path.join(__dirname,'../web/index.html'),'utf8');
 const process=fs.readFileSync(path.join(__dirname,'../tracker/process_memory.py'),'utf8');
-const service=fs.readFileSync(path.join(__dirname,'../tracker/service.py'),'utf8');
+const service=['connection','polling','polling_gen6','core'].map(name=>fs.readFileSync(path.join(__dirname,'../tracker/service/'+name+'.py'),'utf8')).join('\n');
 for(const game of ['Pokémon X 1.0','Pokémon Y 1.0','Omega Ruby 1.0','Alpha Sapphire 1.0']){
  assert.ok(html.includes('<option>'+game+'</option>'),'Falta '+game);
  assert.ok(app.includes(game),'No hay selección para '+game);

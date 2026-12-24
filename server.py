@@ -260,7 +260,7 @@ def main():
     if not args.demo:
         # Reuse the desktop lifecycle so named runs behave the same in the
         # browser launcher, including locking and safe profile switches.
-        from desktop import LocalBackend
+        from tracker.desktop_backend import LocalBackend
         backend=LocalBackend(runtime,args.profile or 'principal',
             layout_path=runtime/'layout',sprite_cache=ROOT/'sprite-cache',
             custom_dir=ROOT/'sprites_personalizados',check_updates=True)

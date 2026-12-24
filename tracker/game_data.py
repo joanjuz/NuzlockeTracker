@@ -13,7 +13,7 @@ import secrets
 import struct
 import threading
 
-from .progress import MAX_STAGES, MAX_STAGE_NAME, _CONTROL_CHARACTERS
+from .level_stages import MAX_STAGES, MAX_STAGE_NAME, _CONTROL_CHARACTERS
 from .templates import evolutions_csv
 from .profile_provenance import profile_provenance_summary
 

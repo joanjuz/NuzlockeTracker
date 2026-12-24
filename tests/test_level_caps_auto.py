@@ -1,4 +1,4 @@
-"""Optional automatic advance of level-cap stages: genuine level-ups only, one stage at a time."""
+"""Automatic change of level-cap stage: two or more Pokémon above the cap; one alone is only a suggestion."""
 import json
 import tempfile
 import unittest
@@ -6,7 +6,8 @@ from unittest.mock import patch
 from pathlib import Path
 
 from tracker.level_caps_auto import CONFIRM_SECONDS, LevelCapsAuto, LevelUpWatcher, party_levels
-from tracker.progress import LEVEL_CAP_ACTIONS, RunProgress, validated_level_caps
+from tracker.level_stages import LEVEL_CAP_ACTIONS, validated_level_caps
+from tracker.progress import RunProgress
 from tracker.service import TrackerService
 
 LIVE = {'status': 'connected', 'message': 'prueba'}
@@ -136,10 +137,12 @@ class LevelCapsAutoStoreTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.path = Path(self.temp.name) / 'state-level-caps-auto.json'
 
-    def test_off_by_default_and_persisted(self):
+    def test_on_by_default_and_persisted(self):
         auto = LevelCapsAuto(self.path)
-        self.assertEqual(auto.view(), {'enabled': False, 'read_only': False, 'event': None})
-        self.assertFalse(self.path.exists(), 'Sin activar no se escribe nada')
+        self.assertEqual(auto.view(), {'enabled': True, 'read_only': False, 'event': None})
+        self.assertFalse(self.path.exists(), 'Sin cambiarla no se escribe nada')
+        self.assertTrue(auto.set_enabled(False))
+        self.assertFalse(LevelCapsAuto(self.path).enabled, 'Apagada a mano sigue apagada')
         self.assertTrue(auto.set_enabled(True))
         self.assertFalse(auto.set_enabled(True))
         self.assertTrue(LevelCapsAuto(self.path).enabled)
@@ -185,11 +188,12 @@ class LevelCapsAutoServiceTests(unittest.TestCase):
     def enable(self):
         self.service.handle({'action': 'level_caps_auto', 'enabled': True})
 
-    def test_disabled_by_default_and_nothing_advances(self):
+    def test_turned_off_nothing_advances(self):
+        self.service.handle({'action': 'level_caps_auto', 'enabled': False})
         self.assertEqual(self.auto(), {'enabled': False, 'read_only': False, 'event': None})
-        self.read(mon(1, 14))
-        self.read(mon(1, 15))
-        self.read(mon(1, 15))
+        self.read(mon(1, 14), mon(2, 14))
+        for _ in range(3):
+            self.read(mon(1, 15), mon(2, 16))
         self.assertEqual(self.caps()['current'], self.ids[0])
         self.assertIsNone(self.auto()['event'])
 
@@ -222,7 +226,7 @@ class LevelCapsAutoServiceTests(unittest.TestCase):
         self.read(mon(1, 14))
         self.read(mon(1, 40))
         self.read(mon(1, 40))
-        self.assertEqual(self.caps()['current'], self.ids[0], 'Un salto por encima de varios límites avanza solo uno')
+        self.assertEqual(self.caps()['current'], self.ids[0], 'Uno solo nunca cambia la etapa')
         self.assertEqual(self.auto()['event']['to_stage']['id'],self.ids[1])
         for _ in range(4):
             self.read(mon(1, 40))
@@ -235,7 +239,7 @@ class LevelCapsAutoServiceTests(unittest.TestCase):
         self.enable()
         # Team already above the cap when the run is opened.
         for _ in range(3):
-            self.read(mon(1, 30), mon(2, 31))
+            self.read(mon(1, 30), mon(2, 9))
         self.assertEqual(self.caps()['current'], self.ids[0])
         # Connection lost and recovered with higher levels (another save, time passed).
         self.read(mon(1, 14))
@@ -327,12 +331,12 @@ class LevelCapsAutoServiceTests(unittest.TestCase):
         self.assertEqual(self.caps()['current'], self.ids[0])
 
     def test_option_is_isolated_per_game_and_run(self):
-        self.enable()
+        self.service.handle({'action': 'level_caps_auto', 'enabled': False})
         self.assertTrue((self.root / 'state-level-caps-auto.json').is_file())
         self.service.open_progress(self.service.progress_suffix('Ultra Sun 1.0'), 'Ultra Sun 1.0')
-        self.assertFalse(self.service.level_caps_auto.enabled)
+        self.assertTrue(self.service.level_caps_auto.enabled)
         other = TrackerService(self.root / 'profiles' / 'otra' / 'state.json')
-        self.assertFalse(other.snapshot()['level_caps_auto']['enabled'])
+        self.assertTrue(other.snapshot()['level_caps_auto']['enabled'])
 
     def test_command_validation(self):
         self.assertIn('level_caps_auto', LEVEL_CAP_ACTIONS)
@@ -340,8 +344,8 @@ class LevelCapsAutoServiceTests(unittest.TestCase):
                     {'action': 'level_caps_auto', 'enabled': 1}):
             with self.assertRaises(ValueError):
                 self.service.validate_level_caps(bad)
-        self.service.validate_level_caps({'action': 'level_caps_auto', 'enabled': True})
-        self.assertFalse(self.auto()['enabled'], 'Validar no cambia nada')
+        self.service.validate_level_caps({'action': 'level_caps_auto', 'enabled': False})
+        self.assertTrue(self.auto()['enabled'], 'Validar no cambia nada')
 
     def test_metadata_refresh_cannot_confirm_a_pending_crossing(self):
         self.enable()
@@ -379,7 +383,7 @@ class LevelCapsAutoServiceTests(unittest.TestCase):
 
     def test_gen7_poll_uses_fresh_ram_readings_for_suggestions(self):
         self.enable()
-        with patch('tracker.service.apply_battle_hp', side_effect=lambda reader, members, game: (members, False)):
+        with patch('tracker.service.polling_gen7.apply_battle_hp', side_effect=lambda reader, members, game: (members, False)):
             for level in (14, 15, 15):
                 self.service._poll_gen7(party(mon(1, level)))
         self.assertEqual(self.caps()['current'], self.ids[0])
@@ -411,6 +415,57 @@ class LevelCapsAutoServiceTests(unittest.TestCase):
         self.assertEqual(self.caps()['current'], self.ids[0])
         self.assertEqual(self.auto()['event']['to_stage']['id'], self.ids[1])
 
+    def test_two_above_the_cap_advance_and_can_be_undone(self):
+        self.read(mon(1, 14, 'Chispa'), mon(2, 14, 'Rayo'), mon(3, 9))
+        self.read(mon(1, 15, 'Chispa'), mon(2, 14, 'Rayo'), mon(3, 9))
+        self.read(mon(1, 15, 'Chispa'), mon(2, 14, 'Rayo'), mon(3, 9))
+        self.assertEqual(self.caps()['current'], self.ids[0], 'Uno solo no basta')
+        self.read(mon(1, 15, 'Chispa'), mon(2, 16, 'Rayo'), mon(3, 9))
+        self.assertEqual(self.caps()['current'], self.ids[0], 'Falta la segunda lectura')
+        self.read(mon(1, 15, 'Chispa'), mon(2, 16, 'Rayo'), mon(3, 9))
+        self.assertEqual(self.caps()['current'], self.ids[1])
+        event = self.auto()['event']
+        self.assertEqual((event['kind'], event['from_stage']['id'], event['to_stage']['id']), ('advance', *self.ids[:2]))
+        self.assertEqual(event['members'], [{'level': 15, 'name': 'Chispa'}, {'level': 16, 'name': 'Rayo'}])
+        # Undo: the same two never move it again, not even after a restart.
+        self.service.handle({'action': 'level_caps_current', 'stage': self.ids[0]})
+        for _ in range(3):
+            self.read(mon(1, 15, 'Chispa'), mon(2, 17, 'Rayo'), mon(3, 9))
+        self.assertEqual(self.caps()['current'], self.ids[0])
+        self.service.flush_state(force=True)
+        self.service = TrackerService(self.root / 'state.json')
+        for _ in range(3):
+            self.read(mon(1, 15, 'Chispa'), mon(2, 17, 'Rayo'), mon(3, 9))
+        self.assertEqual(self.caps()['current'], self.ids[0])
+        # A third one does.
+        for _ in range(2):
+            self.read(mon(1, 15, 'Chispa'), mon(2, 17, 'Rayo'), mon(3, 15))
+        self.assertEqual(self.caps()['current'], self.ids[1])
+
+    def test_a_stronger_team_goes_straight_to_its_stage(self):
+        for _ in range(2):
+            self.read(mon(1, 21), mon(2, 22), mon(3, 90))
+        self.assertEqual(self.caps()['current'], self.ids[2], 'Tres por encima de 14 y de 20, uno por encima de 27')
+        for _ in range(3):
+            self.read(mon(1, 60), mon(2, 70))
+        self.assertEqual(self.caps()['current'], self.ids[2], 'La última etapa es la última')
+
+    def test_two_above_never_enter_a_lower_cap(self):
+        self.service.handle({'action': 'level_caps_set', 'stages': [
+            {'name': 'Alto', 'cap': 30}, {'name': 'Bajo', 'cap': 12}, {'name': 'Final', 'cap': 50}]})
+        first = self.caps()['stages'][0]['id']
+        self.service.handle({'action': 'level_caps_current', 'stage': first})
+        for _ in range(3):
+            self.read(mon(1, 35), mon(2, 36))
+        self.assertEqual(self.caps()['current'], first)
+
+    def test_eggs_and_stale_readings_do_not_count(self):
+        for _ in range(3):
+            self.read(mon(1, 30), mon(2, 31, egg=True))
+        for _ in range(3):
+            self.service.update(party=party(mon(1, 30), mon(2, 31)), stale=True)
+        self.assertEqual(self.caps()['current'], self.ids[0])
+
     def test_same_party_save_state_crossing_only_suggests(self):
         self.enable()
         self.read(mon(1, 14))
@@ -418,7 +473,7 @@ class LevelCapsAutoServiceTests(unittest.TestCase):
         self.read(mon(1, 40))
         self.assertEqual(self.caps()['current'], self.ids[0], 'Cannot distinguish a save state from a genuine level-up')
         event = self.auto()['event']
-        self.assertEqual((event['kind'], event['reason']), ('suggest', 'unverified_level_up'))
+        self.assertEqual((event['kind'], event['reason']), ('suggest', 'one_above'))
         self.assertEqual(event['to_stage']['id'], self.ids[1])
         self.service.handle({'action': 'level_caps_current', 'stage': self.ids[1]})
         self.assertEqual(RunProgress(self.root / 'state-progress.json').data['level_caps']['current'], self.ids[1])

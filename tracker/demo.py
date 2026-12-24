@@ -1,6 +1,6 @@
 """Deterministic UI fixtures. Never opens an emulator process or socket."""
 import copy,queue
-from .progress import LEVEL_CAP_ACTIONS
+from .level_stages import LEVEL_CAP_ACTIONS
 from .service import TrackerService
 
 class DemoService(TrackerService):
@@ -27,8 +27,26 @@ class DemoService(TrackerService):
         elif name=='long':
             party[0]['nickname']='Nombre de prueba muy largo';party[0]['ability']='Habilidad con nombre extendido de prueba'
             party[0]['move_names'][0]='Movimiento con nombre largo de prueba'
-        self.scan_next=None
-        self.update(party=party,stale=stale,connection={'status':'disconnected' if stale else 'connected','message':'DEMO · Datos simulados para auditar la interfaz'},boxes={'1':self.box_data(1)},selected_box=1,scan={'active':False,'completed':0},demo_scenario=name)
+        self.scan_next=None;self.battle_log.reset()
+        self.update(battle=self.battle_scenario() if name=='battle' else None,party=party,stale=stale,connection={'status':'disconnected' if stale else 'connected','message':'DEMO · Datos simulados para auditar la interfaz'},boxes={'1':self.box_data(1)},selected_box=1,scan={'active':False,'completed':0},demo_scenario=name)
+    def battle_scenario(self):
+        """A trainer battle told reading by reading, as the emulator would."""
+        def own(i,active,used=()):
+            p=self.team[i];key=p['encryption_constant']
+            return dict(key=key,identity=key,species_id=p['species_id'],form=0,level=p['level'],hp=p['hp'],max_hp=p['max_hp'],types=p['types'],
+                        stages={'ATQ':-1} if active and used else {},active=active,moves=[(m,pp-used.count(m),pp) for m,pp in zip(p['moves'],p['move_pp'])])
+        def rival(key,species,level,hp,active,moves,used=(),stages=None):
+            return dict(key=key,species_id=species,form=0,level=level,hp=hp,max_hp=200,types=self.reference.pokemon_types(species,0),stages=stages or {},
+                        active=active,moves=[(m,20-used.count(m),20) for m in moves])
+        ampharos,snorlax,gyarados=(85,98,86,231),(34,89,281,156),(127,44,349,89)
+        view=None
+        for mine,first,second,third in (
+            ((),(),(),None),((),(98,),(),None),((585,),(98,85),(),None),((585,585),(98,85,85),(),None),
+            ((585,585),(98,85,85),(),()),((585,585),(98,85,85),(),(349,)),((585,585,326),(98,85,85),(),(349,127))):
+            view=self.observe_battle({'verified':True,'mine':[own(i,i==2,mine if i==2 else ()) for i in range(6)],
+                'rival':[rival(12,181,62,0 if third is not None else 90,third is None,ampharos,first),rival(13,143,63,200,False,snorlax,second),
+                         rival(14,130,64,150 if third is None else 118,third is not None,gyarados,third or (),{'ATQ':1,'VEL':1} if third else {})]})
+        return view
     def handle(self,cmd):
         action=cmd['action']
         if action=='mark_dead':self.mark_dead(cmd)

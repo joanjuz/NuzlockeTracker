@@ -47,10 +47,11 @@ def _read_confirmed_hp(reader,base,party):
     if first is None:return None
     return first if sample()==first else None
 
-def apply_gen6_battle_hp(reader, party, game, party_address, report=None):
+def apply_gen6_battle_hp(reader, party, game, party_address, report=None, located=None):
     """Try original and party-shifted candidates; fail closed and explain why.
 
     Report only candidate addresses and rejection categories, never battle bytes.
+    ``located`` receives in 'stats' the place where the HP was confirmed.
     """
     if game not in GEN6_GAMES or not any(party):
         return party,False
@@ -86,6 +87,8 @@ def apply_gen6_battle_hp(reader, party, game, party_address, report=None):
                         rejection='battle_hp_validation_failed'
                         attempted.append(hex(candidate))
                         continue
+                    if located is not None:
+                        located['stats']=hp_base+offset
                     if report is not None:
                         report.update(battle_probe='verified',
                                       battle_candidate=hex(candidate),

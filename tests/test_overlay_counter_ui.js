@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=file=>fs.readFileSync(path.join(__dirname,'../web',file),'utf8');
-const source=read('overlay.js').replace('  poll();',
+const source=require('./ui_shared.js').pageSource('overlay.html').replace('  poll();',
   '  globalThis.overlayTest={appearance,draw};');
 class Element {
   constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.style={setProperty(){}};this.attributes={};}
@@ -77,7 +77,7 @@ function independent_and_composed_layers(){
   assert.deepEqual(hp.root.children.map(el=>el.dataset.layer),['hp']);
 }
 function editor_counter_controls_and_links(){
-  const markup=read('overlay-editor.html'),editor=read('overlay-editor.js');
+  const markup=read('overlay-editor.html'),editor=require('./ui_shared.js').pageSource('overlay-editor.html');
   new vm.Script(editor);
   for(const field of ['counter_mode','counter_total','counter_lost','counter_icon_size',
     'counter_custom_icon','counter_in_composition','counter_icon_upload'])

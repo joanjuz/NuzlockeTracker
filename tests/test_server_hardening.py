@@ -10,7 +10,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
-from desktop import LocalBackend
+from tracker.desktop_backend import LocalBackend
 from server import make_handler
 from tracker.layout_export import BLANK_PNG, PartyLayoutExporter
 from tracker.overlay import OverlayManager
@@ -156,9 +156,9 @@ class ShareSurvivesProfileSwitchTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.patches = [
-            patch('desktop.PartyLayoutExporter', side_effect=lambda *a, **k:
+            patch('tracker.desktop_backend.PartyLayoutExporter', side_effect=lambda *a, **k:
                   PartyLayoutExporter(*a, downloader=lambda _: BLANK_PNG, **k)),
-            patch('desktop.CompanionSync.start'),
+            patch('tracker.desktop_backend.CompanionSync.start'),
         ]
         for mock in self.patches:
             mock.start()

@@ -20,8 +20,9 @@ from tracker.game_data import (GameDataManager, level_caps_summary, level_caps_t
                                validate_document, validated_level_caps_block)
 from tracker.level_caps_source import FORMAT as SOURCE_FORMAT, LevelCapsSource
 from tracker.profiles import PROFILES
-from tracker.progress import MAX_STAGES, level_caps_view, stages_revision
-from tracker.service import FINAL_STAGE_NAME, TrackerService
+from tracker.level_stages import MAX_STAGES, level_caps_view, stages_revision
+from tracker.service import TrackerService
+from tracker.service.level_caps import FINAL_STAGE_NAME
 
 FIXTURES = Path(__file__).parent / 'fixtures'
 EXTENDED = FIXTURES / 'definitive-game-data-v1.player-level-caps.synthetic.json'

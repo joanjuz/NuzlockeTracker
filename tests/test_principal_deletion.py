@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from desktop import automatic_session
+from tracker.desktop_home import automatic_session
 from tracker.run_profiles import RunProfileStore, acquire_run_lock
 
 PRINCIPAL_FILES = ['state.json', 'state-progress.json', 'state-progress.json.bak',

@@ -25,6 +25,7 @@ Escarlata/Púrpura ni Leyendas: Z-A.
 - **PS en combate:** en la quinta generación (Negro, Blanco y sus secuelas), Espada,
   Escudo y Diamante Brillante se leen del propio combate; comprobado en Volt White 2,
   Espada y Diamante Brillante, en combates individuales.
+- **Pestaña «Combate»:** juegos de DS. [Estado de cada juego](COMBATE.md#juegos).
   En el resto se muestran los del equipo guardado en memoria: el juego
   puede actualizarlos al terminar, y una muerte se registraría entonces.
 - **Versión del juego:** Espada/Escudo 1.3.2 y Diamante Brillante/Perla Reluciente 1.3.0;
@@ -47,7 +48,8 @@ Escarlata/Púrpura ni Leyendas: Z-A.
 
 La partida usa entonces los tipos, las estadísticas base, las habilidades de especie y los
 movimientos de esa ROM. En **Rutas**, el botón **Salvajes** muestra qué Pokémon aparecen en
-cada lugar, con sus niveles.
+cada lugar, con sus niveles. La ficha de cada Pokémon muestra los movimientos por nivel de
+esa ROM; si la importaste antes de que existieran, vuelve a leer el archivo.
 
 - La ROM no se modifica, no se copia y no sale de tu equipo. Solo se guardan los datos
   leídos, en `rom-data.json`, dentro de la partida y de sus copias de seguridad.
