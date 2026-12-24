@@ -76,7 +76,7 @@ function new_sources_and_dimensions_are_listed(){
   assert.equal(h.links()['Estadísticas'],'http://127.0.0.1:8765/overlay?layer=stats','sin hueco');
   assert.equal(h.links()['Cementerio'],'http://127.0.0.1:8765/overlay?layer=graveyard');
   const sizes=$=>$('links').children.map(row=>row.children[3].dataset.sourceSize);
-  assert.deepEqual(sizes(h.$),['all','sprites','names','hp','items','info','counter','graveyard','stats','alerts']);
+  assert.deepEqual(sizes(h.$),['all','sprites','names','hp','items','info','counter','graveyard','stats','alerts','battle']);
 }
 function pinned_links_carry_the_preset_name(){
   const h=harness();

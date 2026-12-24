@@ -1,6 +1,9 @@
 # Sin publicar
 
-- Pestaña «Combate»: tu Pokémon y el del rival, con los movimientos que cada uno va usando, su eficacia y los demás Pokémon del rival que ya has visto. Juegos de DS; en 3DS está en pruebas y en Switch aún no está disponible. [Cómo funciona](COMBATE.md).
+- Pestaña «Combate»: tu Pokémon y el del rival, con los movimientos que cada uno va usando, su eficacia y los demás Pokémon del rival que ya has visto. Juegos de DS; en 3DS y Switch está en pruebas. [Cómo funciona](COMBATE.md).
+- La pestaña recuerda lo que enseñó cada rival y lo muestra si vuelves a encontrarlo. [Detalles](COMBATE.md#combates-anteriores).
+- Fuente «Combate» para OBS, con el rival y los movimientos que ya ha usado. Es un enlace aparte; las escenas actuales no cambian. [Cómo usarla](OBS_OVERLAYS.md#combate).
+- Juegos de cuarta generación: los PS del equipo bajan durante el combate y las muertes se registran al momento, sin esperar al final.
 - Avisos de OBS personalizables por separado para captura, muerte y cambio de etapa: tarjeta o Pokémon en grande, animaciones de entrada, salida y efecto (por ejemplo, de color a blanco y negro), textos, colores, fondo, posición y duración propios.
 - Imagen y sonido propios en cada aviso, y botón «Probar aviso» que lo muestra en la vista previa y en OBS. Se guardan en la exportación de OBS. [Cómo usarlos](OBS_OVERLAYS.md#avisos).
 - «Probar aviso» en Muerte siempre muestra un sprite, aunque no haya una partida conectada. Si el sprite real aún se está descargando, el aviso lo vuelve a pedir enseguida.

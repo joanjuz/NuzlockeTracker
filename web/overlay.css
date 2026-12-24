@@ -110,17 +110,17 @@ body{font-family:var(--font);color:var(--fg);padding:0}
 
 /* Source boxes are profile geometry, independent of text, media or live counts.
    An inset pseudo-border never changes the content box or the OBS anchor. */
-.overlay-slot,.grave-card,.overlay-counter,.overlay-stats,.overlay-graveyard{position:relative;flex-shrink:0}
+.overlay-slot,.grave-card,.overlay-counter,.overlay-stats,.overlay-battle,.overlay-graveyard{position:relative;flex-shrink:0}
 .overlay-slot::after,.grave-card::after,.overlay-counter::after,.overlay-stats::after,
-.overlay-graveyard::after,#overlay::after{content:"";position:absolute;inset:0;pointer-events:none;
+.overlay-battle::after,.overlay-graveyard::after,#overlay::after{content:"";position:absolute;inset:0;pointer-events:none;
   border-radius:var(--frame-radius,0px);z-index:5}
 #overlay[data-frames=true] .overlay-slot::after,#overlay[data-frames=true] .grave-card::after,
 #overlay[data-frames=true] .overlay-counter::after,#overlay[data-frames=true] .overlay-stats::after,
-#overlay[data-frames=true] .overlay-graveyard::after,#overlay[data-frames=true]::after{
+#overlay[data-frames=true] .overlay-battle::after,#overlay[data-frames=true] .overlay-graveyard::after,#overlay[data-frames=true]::after{
   box-shadow:inset 0 0 0 var(--frame-width,1px) var(--frame-color,#f05b65)}
 #overlay[data-bounds=true] .overlay-slot::after,#overlay[data-bounds=true] .grave-card::after,
 #overlay[data-bounds=true] .overlay-counter::after,#overlay[data-bounds=true] .overlay-stats::after,
-#overlay[data-bounds=true] .overlay-graveyard::after,#overlay[data-bounds=true]::after{
+#overlay[data-bounds=true] .overlay-battle::after,#overlay[data-bounds=true] .overlay-graveyard::after,#overlay[data-bounds=true]::after{
   outline:1px dashed #78bbd9;outline-offset:-1px}
 .overlay-layer[data-layer=names] .overlay-slot{height:var(--box-names)}
 .overlay-layer[data-layer=hp] .overlay-slot{height:var(--box-hp)}
@@ -142,6 +142,27 @@ body{font-family:var(--font);color:var(--fg);padding:0}
 .grave-name,.grave-species,.grave-level,.grave-route{display:block;width:100%;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis;flex-shrink:0;height:1.3em;line-height:1.3}
 .grave-title{height:1.3em;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+
+/* Battle (standalone source only): empty and transparent outside a battle. */
+.overlay-battle{display:flex;gap:1em;width:var(--battle-width);height:var(--battle-height);overflow:hidden;flex-shrink:0;
+  font-size:var(--battle-size,20px);font-weight:var(--weight);color:var(--fg);line-height:1.25}
+.battle-team{flex:0 0 19em;width:19em;display:flex;align-items:center}
+.battle-team:empty{display:none}
+.battle-team[data-count="2"]{font-size:.5em;flex-basis:38em;width:38em}
+.battle-mon{flex:0 0 19em;width:19em;box-sizing:border-box;padding:.3em;display:flex;align-items:center;gap:.5em;min-width:0}
+.battle-picture{flex:none;width:5em;height:5em}
+.battle-picture>.grave-sprite{display:block;width:100%;height:100%;max-width:none;opacity:1;filter:var(--sprite-shadow,)}
+.battle-data{flex:1;min-width:0;display:grid;gap:.2em}
+.battle-head{display:flex;align-items:baseline;gap:.5em;min-width:0;height:1.3em;
+  text-shadow:-1px -1px 0 var(--outline),1px -1px 0 var(--outline),-1px 1px 0 var(--outline),1px 1px 0 var(--outline)}
+.battle-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:inherit}
+.battle-level{flex:none;font-size:.75em;white-space:nowrap}
+.battle-types{display:flex;gap:.3em;height:1.3em;align-items:center}
+.battle-hp{height:.7em;border-radius:.35em;background:var(--track);overflow:hidden;box-shadow:0 0 0 1px var(--border-color)}
+.battle-hp-fill{height:100%;transition:width var(--hp-speed,.25s) linear}
+.battle-moves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1.5em;gap:.2em;height:3.2em}
+.battle-move{background:var(--type,#68707c);color:#fff;border-radius:.3em;padding:.2em .5em;font-size:.72em;line-height:1.65;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 1px #0008}
 
 /* Alerts (standalone source only): empty and transparent between events. */
 .overlay-alerts{display:grid;grid-template:100%/100%;width:var(--alerts-width);height:var(--alerts-height);overflow:hidden;

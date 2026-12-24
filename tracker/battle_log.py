@@ -20,13 +20,13 @@ LOG_LIMIT = 80
 class BattleLog:
     def __init__(self, clock: Callable[[], float] = time.time) -> None:
         self.clock = clock
+        self.number = 0  # Never repeated while the tracker is open.
         self.reset()
 
     def reset(self) -> None:
         """Forget everything (another run, another game)."""
         self.open = False
         self.misses = 0
-        self.number = 0
         self.last = 0.0
         self._clear()
 
@@ -92,7 +92,7 @@ class BattleLog:
 
     def view(self) -> dict[str, Any] | None:
         """Safe to show: a rival's ability, exact HP and unused moves never leave this module."""
-        if not self.number:
+        if not any(self.seen.values()):
             return None
         return {'number': self.number, 'open': self.open, 'verified': self.verified, 'log': [dict(line) for line in self.log],
                 'mine': [self._mine(self.seen['mine'][key]) for key in self.active['mine']],

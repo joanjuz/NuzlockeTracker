@@ -28,8 +28,6 @@ const show = (battle, game = 'Ultra Moon 1.0') => {
 show(null);
 assert.match(nodes['battle-status'].textContent, /Cuando empiece un combate/);
 assert.ok(nodes['battle-field'].hidden && nodes['battle-live'].hidden && nodes['battle-learnset'].hidden);
-show(null, 'Pokémon Sword');
-assert.match(nodes['battle-status'].textContent, /Switch todavía no/);
 
 const battle = {number: 1, open: true, verified: false, others: [],
   log: [{number: 1, side: 'rival', species: HOSTILE, move: move(HOSTILE)}],
@@ -51,4 +49,13 @@ show({...battle, open: false, verified: true, rival: []});
 assert.match(nodes['battle-status'].textContent, /Último combate/);
 assert.match(nodes['battle-rival'].innerHTML, /Aparecerá cuando use su primer movimiento/);
 assert.ok(nodes['battle-live'].hidden && nodes['battle-unverified'].hidden);
+
+// Lo visto en otro combate: primero el que está en el campo y sin contar como usado ahora.
+show({...battle, earlier: {at: '2026-12-24T10:00:00+00:00', times: 1, pokemon: [mon({species_id: 9, species: HOSTILE, moves: []}), mon({moves: [move('Surf', 'Agua')]})]}});
+const earlier = nodes['battle-earlier'].innerHTML;
+assert.match(earlier, /combate anterior · 24 dic 2026/);
+assert.ok(earlier.indexOf('Charizard') < earlier.indexOf('No llegó a usar') && !earlier.includes('<img src=x'));
+assert.match(earlier, /Ya lo usó/);
+show(battle);
+assert.equal(nodes['battle-earlier'].innerHTML, '');
 console.log('test_battle_ui: OK');

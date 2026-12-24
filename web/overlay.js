@@ -2,7 +2,7 @@
 /* Browser source reads six sanitized slots and a death total from the public API. */
 (() => {
   const args = new URLSearchParams(location.search);
-  const allowed = new Set(['all','sprites','names','hp','items','info','counter','graveyard','stats','alerts']);
+  const allowed = new Set(['all','sprites','names','hp','items','info','counter','graveyard','stats','alerts','battle']);
   const layer = allowed.has(args.get('layer')) ? args.get('layer') : 'all';
   const slotArg = Number(args.get('slot'));
   const slot = Number.isInteger(slotArg) && slotArg >= 1 && slotArg <= 6 ? slotArg : null;
@@ -19,7 +19,7 @@
     css('--grave-cols',String(box.graveColumns));
     css('--grave-card-height',box.graveCardHeight+'px');
     css('--grave-gap',(settings.graveyard_gap??settings.gap??16)+'px');
-    for(const key of ['counter','stats','graveyard','alerts']){
+    for(const key of ['counter','stats','graveyard','alerts','battle']){
       css('--'+key+'-width',box[key].width+'px');css('--'+key+'-height',box[key].height+'px');
     }
     root.dataset.frames=String(Boolean(settings.frame_enabled));
@@ -76,6 +76,11 @@
         group.className = 'overlay-alerts';
         nodes.alerts = group;
         alerts.reset();
+        continue;
+      }
+      if (type === 'battle') {
+        group.className = 'overlay-battle';
+        nodes.battle = group;
         continue;
       }
       for (const n of (slot ? [slot] : [1,2,3,4,5,6])) {
@@ -168,6 +173,7 @@
     css('--alerts-size',(settings.alerts_size||24)+'px');
     css('--alerts-color',settings.alerts_text_color||settings.name_color);
     css('--alerts-outline',settings.alerts_outline?settings.alerts_outline_color||'#151515':'transparent');
+    css('--battle-size',(settings.battle_size||20)+'px');
     css('--slot-frame',settings.slot_frame?'url("/overlay/slot-frame.png?v='+
       encodeURIComponent(settings.slot_frame_version||'0')+'")':'none');
     root.dataset.death=deathStyle();
@@ -295,6 +301,7 @@
     const slug=String(name).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
     return TYPE_SLUGS.has(slug)?slug:'desconocido';
   };
+  const battle=createOverlayBattle({args,mk,graveImage,typeSlug});
   function drawInfo(el,p){
     const box=el.firstElementChild;
     const level=Number.isInteger(p.level)&&p.level>0?p.level:null;
@@ -347,6 +354,7 @@
     drawCounter(state);
     drawGraveyard(state);
     drawStats(state);
+    battle.draw(state,nodes.battle,settings);
     alerts.draw(state,nodes.alerts,{settings,config:lastConfig});
     for (const p of state.party) {
       for(const type of visibleLayers()) {

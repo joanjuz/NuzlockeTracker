@@ -4,8 +4,9 @@ import struct
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from test_multigen import desmume, ds
+from test_multigen import FakeProcess, desmume, ds, pk8, unity
 from tracker.battle import BATTLE_START
 from tracker.battle_3ds import (GEN6_FROM_STATS, GEN6_STRIDE, GEN7_RIVALS, GEN7_STRIDE, OPPONENT_USUM, OPPONENT_XY,
                                 read_3ds_battle)
@@ -13,8 +14,10 @@ from tracker.battle_log import MISSES_TO_END, BattleLog
 from tracker.battle_records import (GEN4_IDENTITY, GEN4_LENGTH, GEN5_LENGTH, GEN6_LENGTH, GEN7_LENGTH, decode_3ds, decode_gen4,
                                     decode_gen5)
 from tracker.demo import DemoService
+from tracker.multigen.battle_moves import find_layout, read_slots
 from tracker.multigen.games import GAMES
-from tracker.multigen.readers import DesmumeReader
+from tracker.multigen.readers import DesmumeReader, RyujinxReader, UnityReader
+from tracker.multigen.structures import NX_PARTY
 
 FIXTURE = Path(__file__).parent / 'fixtures' / 'battle_moon.json'
 
@@ -233,7 +236,7 @@ class DesmumeBattleTests(unittest.TestCase):
                 self.gen4(pp, hp=7)
                 party = self.reader.party()
                 log.update(self.reader.battle)
-            self.assertEqual(party[0]['hp'], 20, 'El equipo guardado no cambia hasta que acaba el combate')
+            self.assertEqual(party[0]['hp'], 20, 'Sin la copia del combate, el equipo se queda como está guardado')
             view = log.view()
             self.assertEqual((view['mine'][0]['hp'], view['rival'][0]['species_id'], view['rival'][0]['moves']), (7, 399, [{'id': 33, 'uses': 1}]))
             # The game writes the team when the battle ends; the old records may still be there.
@@ -241,6 +244,34 @@ class DesmumeBattleTests(unittest.TestCase):
             for _ in range(2):
                 self.reader.party()
                 self.assertIsNone(self.reader.battle)
+
+    def gen4_team(self, at, hp, bench=0, pp=(35, 40)):
+        self.put(at - 8, struct.pack('<2I', 6, 2) + ds(4, hp=hp, pp=pp) + ds(4, 150, 0x55, hp=bench))
+
+    def test_generation_4_team_loses_hp_during_the_battle(self):
+        self.open('Pokémon Platinum')
+        self.reader.FIELD_SEARCH_SECONDS = 0
+        old, live = 0x2A0008, 0x2C0008
+        hps = lambda: [p['hp'] for p in self.reader.party() if p]  # noqa: E731
+        self.gen4_team(old, 20)   # Left by another battle, same as the saved team.
+        self.gen4_team(live, 20)
+        field = lambda hp, pp=35: self.put(self.AT, gen4_record(25, 0x1234ABCD, hp, 30, [(33, pp), (45, 40)])  # noqa: E731
+                                           + gen4_record(399, 0x777, 17, 17, [(33, 35)]))
+        field(20)
+        self.assertEqual((hps(), self.reader.in_battle), ([20, 0], True))
+        field(20, 34)  # The move has been used and the copy does not have it yet.
+        self.assertEqual(hps(), [20, 0])
+        field(9, 34)
+        self.gen4_team(live, 9, pp=(34, 40))
+        self.assertEqual(hps(), [9, 0])
+        field(4, 34)
+        self.assertEqual((hps(), self.reader.in_battle), ([9, 0], True), 'Un desfase no devuelve los PS guardados')
+        self.gen4_team(live, 0, bench=5, pp=(34, 40))
+        field(0, 34)
+        self.assertEqual(hps(), [0, 5], 'La muerte y el banquillo salen de la copia del combate')
+        self.put(0x250000, ds(4, hp=30))  # Over, and healed: the old copy is still in memory.
+        for _ in range(2):
+            self.assertEqual((hps(), self.reader.in_battle), ([30, 0], False))
 
 
 class Memory:
@@ -283,6 +314,71 @@ class ThreeDsTests(unittest.TestCase):
         self.assertIsNone(read_3ds_battle(other, self.PARTY, 'Ultra Moon 1.0'))
         self.assertIsNone(read_3ds_battle(Memory(), self.PARTY, 'Ultra Moon 1.0'))
         self.assertIsNone(read_3ds_battle(Memory(), self.PARTY, 'Pokémon X 1.0', None))
+
+
+class SwitchTests(unittest.TestCase):
+    """Synthetic memory: the place of the moves has not been seen in a real Switch battle."""
+    MINE = ((33, 35), (45, 40), (52, 25))
+
+    def test_the_place_of_the_moves_comes_from_the_known_ones(self):
+        raw = bytearray(0x200)
+        for i, (move, pp) in enumerate(self.MINE):
+            struct.pack_into('<H', raw, 0x40 + 2 * i, move)  # A plain list of moves is not enough.
+            struct.pack_into('<HxxBB', raw, 0x90 + 0x14 * i, move, pp, 40)
+        layout = find_layout([(bytes(raw), list(self.MINE))])
+        self.assertEqual(tuple(layout), (0x90, 0x14, 4))
+        self.assertEqual(read_slots(raw, layout), [(33, 35, 40), (45, 40, 40), (52, 25, 40)])
+        self.assertIsNone(find_layout([(bytes(raw), [(33, 35)])]), 'Con un solo movimiento no hay certeza')
+        self.assertIsNone(find_layout([(bytes(raw), [(33, 35), (46, 40)])]))
+        self.assertIsNone(find_layout([]))
+
+    def sword(self, battle_moves=True, growth=1):
+        party, boxes, area = 0x100, 0x1000, 0x600000
+        memory = bytearray(0x900000)
+        memory[party:party + NX_PARTY] = pk8(moves=self.MINE)
+        memory[party + 6 * NX_PARTY] = 1
+
+        def table(rival_pp, hp=20):
+            for index, identity, species, moves in ((0, 0xABCD1234, 816, ((33, 35), (45, 40), (52, 25))),
+                                                    (12, 0x99, 25, ((10, rival_pp), (43, 30))), (13, 0x98, 9, ((55, 25),))):
+                start = area + index * RyujinxReader.BATTLE_STRIDE
+                memory[start:start + 22] = struct.pack('<2I6HBB', identity, 5, species, 30 * growth, hp, 0, 0, 67, 11, index)
+                for i, (move, pp) in enumerate(moves if battle_moves else ()):
+                    struct.pack_into('<HBB', memory, start + 0x1F0 + 0x10 * i, move, pp, 40)
+        table(35)
+        with patch.multiple(RyujinxReader, PARTY=party, BOXES=boxes, MIN_HEAP=1, BATTLE=area):
+            reader, log, views = RyujinxReader(GAMES['Pokémon Sword'], FakeProcess(0x9000000, memory)), BattleLog(), []
+            for pp in (35, 34):
+                table(pp)
+                reader.party()
+                log.update(reader.battle)
+                views.append(log.view())
+        return reader, views
+
+    def test_sword(self):
+        reader, (before, after) = self.sword()
+        self.assertEqual((before['verified'], before['rival'], before['mine'][0]['species_id']), (False, [], 816))
+        self.assertEqual([(p['species_id'], p['moves']) for p in after['rival']], [(25, [{'id': 10, 'uses': 1}])])
+        self.assertEqual((after['others'], reader.battle_note['moves_found']), ([], True))
+        reader, views = self.sword(growth=2)
+        self.assertEqual((reader.in_battle, views[-1]['open'], len(views[-1]['log'])), (False, True, 1), 'Dinamax no corta el combate')
+        reader, views = self.sword(battle_moves=False)
+        self.assertEqual((views, reader.in_battle, reader.battle_note['moves_found']), ([None, None], True, False))
+
+    def test_brilliant_diamond(self):
+        slots = [(move, pp, 40) for move, pp in self.MINE]
+        log = BattleLog()
+        for pp in (35, 34):
+            memory = unity(battle=[(0, pk8(393, moves=self.MINE), 30, 4, slots), (12, pk8(29, 0x99), 20, 13, [(10, pp, 35), (43, 30, 30)])],
+                           team=[pk8(393, moves=self.MINE)])
+            reader = UnityReader(GAMES['Brilliant Diamond'], memory)
+            reader.party()
+            log.update(reader.battle)
+        view = log.view()
+        self.assertEqual([(p['species_id'], p['level'], p['moves']) for p in view['rival']], [(1, 11, [{'id': 10, 'uses': 1}])])
+        self.assertEqual((view['mine'][0]['hp'], reader.battle_note['moves_found']), (4, True))
+        reader = UnityReader(GAMES['Brilliant Diamond'], unity(battle=[(0, pk8(393), 30, 4), (12, pk8(29, 0x99), 20, 13)]))
+        self.assertEqual((reader.party()[0]['hp'], reader.battle, reader.battle_note['moves_found']), (4, None, False))
 
 
 class ServiceTests(unittest.TestCase):

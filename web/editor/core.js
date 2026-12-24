@@ -20,6 +20,7 @@ const $=id=>document.getElementById(id), fields=[
   'death_style','death_animation','slot_frame',
   'info_in_composition','info_size','info_show_level','info_show_types','info_show_shiny','info_show_gender',
   'stats_show_captures','stats_show_deaths','stats_show_alive','stats_show_missed','stats_direction','stats_size',
+  'battle_size','battle_show_mine','battle_show_sprite','battle_show_types','battle_show_hp','battle_show_moves',
   'alerts_show_captures','alerts_show_deaths','alerts_show_stages','alerts_seconds','alerts_size',
   'alerts_text_color','alerts_font_file','alerts_outline','alerts_outline_color',...ALERT_NUMBERS,...ALERT_CHECKS,
   ...alertFields('style','image','text_pos','align','valign','enter','effect','exit','title','line1','line2','color','bg'),
@@ -27,15 +28,15 @@ const $=id=>document.getElementById(id), fields=[
 const numberFields=new Set(['frame_width','frame_radius','frame_names_height','frame_items_height','frame_info_height','graveyard_gap','gap','slot_width','sprite_size','name_size','name_weight','hp_height',
   'hp_radius','hp_border_width','hp_low_threshold','hp_mid_threshold','hp_text_size',
   'render_scale','sprite_padding','hp_animation_ms','counter_total','counter_icon_size','item_size','item_icon_size',
-  'graveyard_max','graveyard_columns','graveyard_sprite_size','info_size','stats_size','alerts_seconds','alerts_size',...ALERT_NUMBERS]);
+  'graveyard_max','graveyard_columns','graveyard_sprite_size','info_size','stats_size','battle_size','alerts_seconds','alerts_size',...ALERT_NUMBERS]);
 const checkFields=new Set(['frame_enabled','hp_reverse','hp_glow','show_empty','hp_custom_fill','hp_custom_frame','sprite_shadow','counter_in_composition','counter_custom_icon','items_in_composition',
   'graveyard_title','graveyard_show_name','graveyard_show_species','graveyard_show_level','graveyard_show_route',
   'slot_frame','info_in_composition','info_show_level','info_show_types','info_show_shiny','info_show_gender',
-  'stats_show_captures','stats_show_deaths','stats_show_alive','stats_show_missed','alerts_show_captures','alerts_show_deaths','alerts_show_stages','alerts_outline',...ALERT_CHECKS]);
+  'stats_show_captures','stats_show_deaths','stats_show_alive','stats_show_missed','battle_show_mine','battle_show_sprite','battle_show_types','battle_show_hp','battle_show_moves','alerts_show_captures','alerts_show_deaths','alerts_show_stages','alerts_outline',...ALERT_CHECKS]);
 // OBS sources drawn once for the whole team: a slot number does not apply.
-const SINGLE_LAYERS=new Set(['counter','graveyard','stats','alerts']);
+const SINGLE_LAYERS=new Set(['counter','graveyard','stats','alerts','battle']);
 const LINKS=[['Composición','all'],['Sprites','sprites'],['Motes','names'],['Vida','hp'],['Objetos','items'],
-  ['Datos','info'],['Muertes / vidas','counter'],['Cementerio','graveyard'],['Estadísticas','stats'],['Avisos','alerts']];
+  ['Datos','info'],['Muertes / vidas','counter'],['Cementerio','graveyard'],['Estadísticas','stats'],['Avisos','alerts'],['Combate','battle']];
 const status=$('status');
 let token='',pending=null,defaultConfig=null,loading=true;
 let shared={enabled:false,ip:'',port:null,base_url:''},lastEdited=null,publicParty=[];

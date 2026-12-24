@@ -10,11 +10,12 @@
 <button id="tab-hp" type="button" role="tab" aria-controls="group-hp" aria-selected="false" data-layer="hp">Vida</button>
 <button id="tab-counters" type="button" role="tab" aria-controls="group-counters" aria-selected="false" data-layer="stats">Contadores</button>
 <button id="tab-alerts" type="button" role="tab" aria-controls="group-alerts" aria-selected="false" data-layer="alerts">Avisos</button>
+<button id="tab-battle" type="button" role="tab" aria-controls="group-battle" aria-selected="false" data-layer="battle">Combate</button>
 <button id="tab-presets" type="button" role="tab" aria-controls="group-presets" aria-selected="false" data-layer="all">Perfiles</button>
 </div>
 <main>
 <section class="panel preview-panel" aria-labelledby="preview-heading"><div class="preview-title"><h2 id="preview-heading">Vista previa</h2>
-<label class="check">Ver recuadros<input id="preview-bounds" type="checkbox" checked></label><label class="inline-control">Capa<select id="preview-layer"><option value="all">Composición</option><option value="sprites">Sprites</option><option value="names">Motes</option><option value="hp">Vida</option><option value="items">Objetos</option><option value="info">Datos</option><option value="counter">Muertes / vidas</option><option value="graveyard">Cementerio</option><option value="stats">Estadísticas</option><option value="alerts">Avisos</option></select></label></div>
+<label class="check">Ver recuadros<input id="preview-bounds" type="checkbox" checked></label><label class="inline-control">Capa<select id="preview-layer"><option value="all">Composición</option><option value="sprites">Sprites</option><option value="names">Motes</option><option value="hp">Vida</option><option value="items">Objetos</option><option value="info">Datos</option><option value="counter">Muertes / vidas</option><option value="graveyard">Cementerio</option><option value="stats">Estadísticas</option><option value="alerts">Avisos</option><option value="battle">Combate</option></select></label></div>
 <div id="preview-stage" class="preview-stage"><iframe id="preview-frame" title="Vista previa de la fuente de OBS" src="about:blank" loading="lazy" tabindex="-1"></iframe></div>
 <p id="preview-size" class="source-size" role="status" aria-live="polite"></p></section>
 <div id="group-links" class="group" role="tabpanel" aria-labelledby="tab-links">
@@ -225,6 +226,17 @@
 <label>Color del texto<input id="alerts_text_color" type="color"></label><label>Color del contorno<input id="alerts_outline_color" type="color"></label>
 <label class="check wide-control">Contorno en el texto<input id="alerts_outline" type="checkbox"></label></div></details>
 </section>
+</div>
+
+<div id="group-battle" class="group" role="tabpanel" aria-labelledby="tab-battle">
+<section class="panel" data-layer="battle"><h2>Combate</h2><p>Muestra al Pokémon del rival y los movimientos que ya ha usado. Fuera de combate la fuente queda transparente. Usa el enlace «Combate».</p><div class="controls">
+<label class="check">Sprite<input id="battle_show_sprite" type="checkbox" checked></label>
+<label class="check">Tipos<input id="battle_show_types" type="checkbox" checked></label>
+<label class="check">Barra de PS<input id="battle_show_hp" type="checkbox" checked></label>
+<label class="check">Movimientos usados<input id="battle_show_moves" type="checkbox" checked></label>
+<label class="check wide-control">Mostrar también mi Pokémon<input id="battle_show_mine" type="checkbox"></label>
+<label>Tamaño del texto (px)<input id="battle_size" type="number" min="10" max="80" value="20"></label></div>
+<p>El color y el contorno del texto son los de los motes; los colores de la barra, los de «Vida». De tu Pokémon solo se enseñan los movimientos que ya has usado.</p></section>
 </div>
 
 <div id="group-presets" class="group" role="tabpanel" aria-labelledby="tab-presets">

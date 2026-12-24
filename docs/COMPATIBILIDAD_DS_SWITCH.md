@@ -22,10 +22,10 @@ Escarlata/Púrpura ni Leyendas: Z-A.
 
 ## Qué debes saber
 
-- **PS en combate:** en la quinta generación (Negro, Blanco y sus secuelas), Espada,
-  Escudo y Diamante Brillante se leen del propio combate; comprobado en Volt White 2,
-  Espada y Diamante Brillante, en combates individuales.
-- **Pestaña «Combate»:** juegos de DS. [Estado de cada juego](COMBATE.md#juegos).
+- **PS en combate:** en los juegos de DS, Espada, Escudo y Diamante Brillante se leen del
+  propio combate; comprobado en Platino, Volt White 2, Espada y Diamante Brillante, en
+  combates individuales.
+- **Pestaña «Combate»:** juegos de DS y, en pruebas, Switch. [Estado de cada juego](COMBATE.md#juegos).
   En el resto se muestran los del equipo guardado en memoria: el juego
   puede actualizarlos al terminar, y una muerte se registraría entonces.
 - **Versión del juego:** Espada/Escudo 1.3.2 y Diamante Brillante/Perla Reluciente 1.3.0;

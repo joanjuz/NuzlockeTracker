@@ -41,6 +41,11 @@ const OverlayLayout = (() => {
     }
     const alertBoxes=Object.values(result.alertBoxes);
     result.alerts={width:Math.max(...alertBoxes.map(b=>b.width)),height:Math.max(...alertBoxes.map(b=>b.height))};
+    // Battle: one card per side; in a double battle both Pokémon share the same box.
+    const battleSize=c.battle_size||20,on=key=>c['battle_show_'+key]!==false;
+    const data=1.35+(on('types')?1.5:0)+(on('hp')?.9:0)+(on('moves')?3.3:0);
+    result.battle={width:Math.ceil(battleSize*(c.battle_show_mine?39:19)),
+      height:Math.ceil(battleSize*(Math.max(on('sprite')?5:0,data)+.6))};
     const layers=['sprites','names','hp'];
     if(c.items_in_composition)layers.push('items');
     if(c.info_in_composition)layers.push('info');

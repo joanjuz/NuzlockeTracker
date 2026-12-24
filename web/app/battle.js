@@ -1,10 +1,8 @@
 'use strict';
 // «Combate» tab: who is fighting and the moves the rival has already used.
 let battleSignature='',battleLearnsetKey='';
-const battleSwitch=()=>familyInfo(state?.game).console==='Switch';
 // Text of the first line of the tab; the only live region, so only real news are announced.
 function battleStatus(battle){
-  if(battleSwitch())return 'En los juegos de Switch todavía no se leen los movimientos del combate.';
   if(!battle)return 'Cuando empiece un combate verás aquí a los dos Pokémon y los movimientos que use el rival.';
   const last=list(battle.log).at(-1);
   if(!battle.open)return 'Último combate. Se conserva hasta que empiece otro o cierres el tracker.';
@@ -65,6 +63,19 @@ function battleOthers(rows,mine){
       +`<ul class="battle-moves">${list(p.moves).map(m=>battleMove(m,p,mine,battleUses(m.uses))).join('')||'<li class="battle-none">Sin movimientos vistos.</li>'}</ul></div></li>`;
   }).join('')+'</ul>';
 }
+// What this rival (or one with the same Pokémon) showed in an earlier battle of the run.
+function battleEarlier(earlier,mine,rival){
+  if(!earlier)return '';
+  const date=new Date(earlier.at),when=Number.isNaN(date.getTime())?'':' · '+date.toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'});
+  const fighting=p=>rival.some(x=>x.species_id===p.species_id&&x.form===p.form&&x.level===p.level);
+  const rows=[...list(earlier.pokemon)].sort((a,b)=>fighting(b)-fighting(a));
+  return `<h2>Visto en un combate anterior${esc(when)}</h2><p class="reference-note">Coinciden la especie y el nivel; podría ser otro rival.</p><ul class="battle-others">`+rows.map(p=>{
+    const id=spriteId(p.species_id);
+    return `<li><img src="/sprites/${id}.png" data-fallback="${id}" alt=""><span class="sprite-fallback" hidden>${num(p.species_id)}</span>`
+      +`<div><strong>${esc(p.species)}</strong> <small>Nivel ${num(p.level)}</small>`
+      +`<ul class="battle-moves">${list(p.moves).map(m=>battleMove(m,null,mine,'Ya lo usó')).join('')||'<li class="battle-none">No llegó a usar ningún movimiento.</li>'}</ul></div></li>`;
+  }).join('')+'</ul>';
+}
 function battleLogHtml(log){
   if(!log.length)return '';
   return '<h2>Movimientos usados</h2><ol class="battle-log">'+[...log].reverse().map(line=>
@@ -83,6 +94,7 @@ function renderBattle(){
   $('battle-mine').innerHTML=battle?battleMine(mine[0],rival[0])+mine.slice(1).map(p=>battleMine(p,rival[0]).replace('<h2>Tu Pokémon</h2>','<hr>')).join(''):'';
   $('battle-rival').innerHTML=battle?battleRival(rival[0],mine[0])+rival.slice(1).map(p=>battleRival(p,mine[0]).replace('<h2>Rival</h2>','<hr>')).join(''):'';
   $('battle-others').innerHTML=battleOthers(list(battle?.others),mine[0]);
+  $('battle-earlier').innerHTML=battleEarlier(battle?.earlier,mine[0],rival);
   $('battle-log').innerHTML=battleLogHtml(list(battle?.log));
   $('battle-learnset').hidden=!rival[0];
   renderBattleLearnset(rival[0]);
