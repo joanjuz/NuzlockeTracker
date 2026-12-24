@@ -17,7 +17,7 @@ class DemoTests(unittest.TestCase):
   data=self.demo.box_data(1);self.assertIsNone(data[0]['level']);self.assertIsNone(data[0]['stats'])
   data[0]['nickname']='alterado';self.assertEqual(self.demo.team[0]['nickname'],'Botella')
  def test_worker_never_opens_emulator(self):
-  with patch('tracker.service.LimeProcessMemory',side_effect=AssertionError('Memoria prohibida')),patch('tracker.service.LimeGDB',side_effect=AssertionError('GDB prohibido')):
+  with patch('tracker.service.connection.LimeProcessMemory',side_effect=AssertionError('Memoria prohibida')),patch('tracker.service.connection.LimeGDB',side_effect=AssertionError('GDB prohibido')):
    worker=threading.Thread(target=self.demo.run);worker.start()
    try:
     self.demo.commands.put({'action':'connect','mode':'memory'});self.demo.commands.put({'action':'scan'})

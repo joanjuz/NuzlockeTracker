@@ -7,7 +7,8 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.request import Request, urlopen
 
-from desktop import LocalBackend, LocalHTTPServer, automatic_session
+from tracker.desktop_backend import LocalBackend, LocalHTTPServer
+from tracker.desktop_home import automatic_session
 from tracker.layout_export import PartyLayoutExporter, BLANK_PNG
 from tracker.run_profiles import RunProfileStore, acquire_run_lock
 from tracker.service import TrackerService
@@ -78,9 +79,9 @@ class LiveRunProfilesTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.patches = [
-            patch('desktop.PartyLayoutExporter', side_effect=lambda *args, **kwargs:
+            patch('tracker.desktop_backend.PartyLayoutExporter', side_effect=lambda *args, **kwargs:
                   PartyLayoutExporter(*args, downloader=lambda _: BLANK_PNG, **kwargs)),
-            patch('desktop.CompanionSync.start'),
+            patch('tracker.desktop_backend.CompanionSync.start'),
         ]
         for mock in self.patches:
             mock.start()
@@ -195,7 +196,7 @@ class LiveRunProfilesTests(unittest.TestCase):
                 raise OSError('No se pudo abrir el destino')
             return TrackerService(path)
 
-        with patch('desktop.TrackerService', side_effect=construct):
+        with patch('tracker.desktop_backend.TrackerService', side_effect=construct):
             with self.assertRaises(OSError):
                 self.backend.switch_profile(ident)
         self.assertEqual(self.backend.profile, 'principal')

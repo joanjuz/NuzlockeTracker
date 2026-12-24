@@ -16,9 +16,9 @@ class ServiceMemoryValidationTests(unittest.TestCase):
    def read(self,address,length):return blocks.get(address,bytes(length))
   self.service.reader=Reader();self.service.handle({'action':'scan'})
   with ExitStack() as stack:
-   stack.enter_context(patch('tracker.service.capture_party',return_value=b''))
-   stack.enter_context(patch('tracker.service.decode_party',return_value=[None]*6))
-   stack.enter_context(patch('tracker.service.apply_battle_hp',return_value=([None]*6,False)))
+   stack.enter_context(patch('tracker.service.polling.capture_party',return_value=b''))
+   stack.enter_context(patch('tracker.service.polling.decode_party',return_value=[None]*6))
+   stack.enter_context(patch('tracker.service.polling_gen7.apply_battle_hp',return_value=([None]*6,False)))
    stack.enter_context(patch.object(self.service,'enrich',side_effect=lambda p:p))
    for _ in range(31):self.service.poll()
    self.assertFalse(self.service.snapshot()['box_verified'])
@@ -43,7 +43,7 @@ class ServiceMemoryValidationTests(unittest.TestCase):
   self.assertEqual(state['boxes'],{});self.assertEqual(state['box_status'],'invalid')
  def test_known_wrong_title_rejected_before_connector(self):
   self.service.config={'game':'Ultra Moon 1.0','mode':'memory','pid':42}
-  with patch('tracker.service.list_emulator_instances',return_value=[{'pid':42,'game_hint':'Ultra Sun 1.0'}]),patch('tracker.service.LimeProcessMemory') as connect:
+  with patch('tracker.service.connection.list_emulator_instances',return_value=[{'pid':42,'game_hint':'Ultra Sun 1.0'}]),patch('tracker.service.connection.LimeProcessMemory') as connect:
    with self.assertRaisesRegex(ValueError,'corresponde'):self.service.connect()
   connect.assert_not_called();self.assertIsNone(self.service.reader)
  def choose(self,config,instances):
@@ -99,7 +99,7 @@ class ServiceRelocatedPcTests(unittest.TestCase):
   from tracker.process_memory import DiscoveryCancelled
   self.service.update(box_verified=True,box_status='verified')
   self.service.sun_box_base=BOX_BASE;self.service.reader=object()
-  with patch('tracker.service.capture_party',return_value=b''),patch('tracker.service.decode_party',return_value=[None]*6),patch('tracker.service.apply_battle_hp',return_value=([None]*6,False)),patch('tracker.service.read_box',side_effect=DiscoveryCancelled('cancel')):
+  with patch('tracker.service.polling.capture_party',return_value=b''),patch('tracker.service.polling.decode_party',return_value=[None]*6),patch('tracker.service.polling_gen7.apply_battle_hp',return_value=([None]*6,False)),patch('tracker.service.polling_gen7.read_box',side_effect=DiscoveryCancelled('cancel')):
    with self.assertRaises(DiscoveryCancelled):self.service.poll()
 
 class LegacyGen6ProbeSafetyTests(unittest.TestCase):

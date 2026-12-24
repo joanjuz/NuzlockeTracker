@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 
-from tracker.progress import LEVEL_CAP_ACTIONS
+from tracker.level_stages import LEVEL_CAP_ACTIONS
 
 from .routing import exact
 
@@ -17,7 +17,7 @@ LEVEL_CAPS_LIMIT = 32768
 ACTIONS = ('connect', 'disconnect', 'box', 'scan', 'cancel', 'demo', 'route_miss', 'revive',
            'mark_dead', 'set_origin', 'mark_route', 'clear_route_mark', 'route_trade',
            'save_session', *LEVEL_CAP_ACTIONS)
-DEMO_SCENARIOS = ('normal', 'damage', 'empty', 'stale', 'long')
+DEMO_SCENARIOS = ('normal', 'damage', 'empty', 'stale', 'long', 'battle')
 
 
 def validate_command(service, cmd):

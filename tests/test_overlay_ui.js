@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm');
 const read=f=>fs.readFileSync(path.join(__dirname,'../web',f),'utf8');
 const markup=read('overlay.html'),editor=read('overlay-editor.html');
-const client=read('overlay.js'),edit=read('overlay-editor.js'),css=read('overlay.css');
+const client=require('./ui_shared.js').pageSource('overlay.html'),edit=require('./ui_shared.js').pageSource('overlay-editor.html'),css=read('overlay.css');
 new vm.Script(client,{filename:'overlay.js'});
 new vm.Script(edit,{filename:'overlay-editor.js'});
 assert.match(markup,/id="overlay"/);

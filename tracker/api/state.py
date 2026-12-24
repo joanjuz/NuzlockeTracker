@@ -1,7 +1,7 @@
 """Estado de la partida, referencia, diagnóstico, procesos y WebSocket.
 
 GET:  /api/session, /api/processes, /api/state, /api/templates, /api/analysis,
-      /api/routes[?game=], /api/move/<id>, /api/diagnostic, /api/teams, /ws
+      /api/routes[?game=], /api/move/<id>, /api/learnset?species=&form=&level=[&game=], /api/diagnostic, /api/teams, /ws
 POST: /api/diagnostic/save, /api/templates, /api/teams
 """
 from __future__ import annotations
@@ -121,6 +121,28 @@ def move(req, match):
         req.reply(404, {'error': str(exc)})
 
 
+def learnset(req, _match):
+    service = req.ctx.service
+    query = {key: values[0] for key, values in parse_qs(urlsplit(req.path).query).items()}
+
+    def number(name, low, high, optional=False):
+        text = query.get(name, '')
+        if optional and not text:
+            return None
+        if not (text.isascii() and text.isdigit() and len(text) <= 4 and low <= int(text) <= high):
+            raise ValueError('Consulta de movimientos inválida')
+        return int(text)
+    try:
+        # ?game= is the partner's game: the data of the local ROM does not describe it.
+        partner = query.get('game')
+        if partner is not None and len(partner) > 40:
+            raise ValueError('Consulta de movimientos inválida')
+        req.reply(200, service.reference.learnset(number('species', 1, 1025), number('form', 0, 255), number('level', 1, 100, optional=True),
+                                                  partner or req.ctx.fields('game')['game'], service.catalog, local=partner is None))
+    except ValueError as exc:
+        req.reply(400, {'error': str(exc)})
+
+
 def diagnostic(req, _match):
     ctx = req.ctx
     current = ctx.fields('connection', 'game')
@@ -237,6 +259,7 @@ ROUTES_GET = [
     exact('/api/teams', teams_status),
     exact('/api/routes', routes),
     route(r'/api/move/(.*)', move),
+    exact('/api/learnset', learnset),
     exact('/api/diagnostic', diagnostic),
     exact('/ws', websocket),
 ]

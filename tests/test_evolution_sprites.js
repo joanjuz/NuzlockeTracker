@@ -12,6 +12,7 @@ const $ = id => elements[id] ||= {innerHTML: '',contains:()=>false,querySelector
 const context = {
   $, esc: value => String(value ?? ''), portrait: () => '<div class="portrait"></div>',
   detailPokemon: null, detailSignature: '', document:{activeElement:null},
+  URLSearchParams, companionView: false, state: null, getJSON: async () => ({moves: []}),
 };
 vm.createContext(context);
 require('./ui_shared.js').loadShared(context, ['num', 'list', 'spriteId']);

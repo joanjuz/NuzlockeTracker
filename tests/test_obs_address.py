@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import server as server_module
-from desktop import LocalBackend
+from tracker.desktop_backend import LocalBackend
 from server import FixedOverlayAddress, RemoteOverlayShare
 from tracker.api.overlay import obs_address
 

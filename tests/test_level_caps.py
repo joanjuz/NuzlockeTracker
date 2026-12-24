@@ -11,8 +11,8 @@ from pathlib import Path
 from companion.snapshot import snapshot
 from server import make_handler
 from tracker.overlay import OverlayManager
-from tracker.progress import (KEEP_CURRENT, MAX_STAGES, RunProgress, level_caps_view,
-                              normalized_stages)
+from tracker.level_stages import KEEP_CURRENT, MAX_STAGES, level_caps_view, normalized_stages
+from tracker.progress import RunProgress
 from tracker.service import TrackerService
 
 from test_companion import state as companion_state

@@ -32,7 +32,7 @@ async function run(){
     addEventListener(type,fn){this['on_'+type]=fn},showModal(){this.open=true},close(){this.open=false}};
   const calls=[];let answers=[];
   const context=vm.createContext({$:el,companionView:false,token:'csrf',btoa,atob,Uint8Array,DataView,String,Number,Error,JSON,
-    localState:{game:'Renegade Platinum'},confirm:()=>true,forgetRouteCatalogs:()=>calls.push('rutas'),
+    localState:{game:'Renegade Platinum'},confirm:()=>true,forgetRouteCatalogs:()=>calls.push('rutas'),learnsetCache:{clear:()=>calls.push('movimientos')},
     routeCatalog:[{id:16,name:'Ruta <201>',wild:[{method:'Surf',pokemon:[{species_id:72,name:'<b>Tentacool',min:20,max:30},{species_id:73,name:'Tentacruel',min:5,max:5}]}]},{id:17,name:'Ruta 202'}],
     fetch:async(url,options)=>{calls.push({url,options});const [status,body]=answers.shift();return {ok:status===200,status,json:async()=>body}}});
   vm.runInContext(slice('app/helpers.js',"const $=id",'// One delegated fallback').replace('const $=id=>document.getElementById(id);',''),context);

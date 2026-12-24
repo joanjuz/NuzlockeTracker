@@ -9,8 +9,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tracker.desktop_export import DesktopExportApi, export_payload
-from tracker.progress import (MAX_STAGES, STAGE_LIST_FORMAT, STAGE_LIST_VERSION, RunProgress,
-                              level_caps_view, stage_list_export)
+from tracker.level_stages import MAX_STAGES, STAGE_LIST_FORMAT, STAGE_LIST_VERSION, level_caps_view, stage_list_export
+from tracker.progress import RunProgress
 from tracker.service import TrackerService
 
 from test_level_caps import mon, stages

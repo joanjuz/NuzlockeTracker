@@ -62,6 +62,9 @@ def platinum(shift=0, fairy=True):
         for slot in range(5):
             values[52 + 2 * slot:54 + 2 * slot] = [30 << 8 | 20, 72]
         tables.append(struct.pack('<106I', *values))
+    learned = [struct.pack('<3H', 33 | 1 << 9, 45 | 7 << 9, 0xFFFF) for _ in range(508)]
+    learned[25] = struct.pack('<6H', 84 | 1 << 9, 98 | 13 << 9, 0 | 5 << 9, 45 | 120 << 9, 85 | 50 << 9, 0xFFFF)  # switched-off entries
+    learned[496] = struct.pack('<3H', 100 | 20 << 9, 0xFFFF, 33 | 1 << 9)  # nothing after the end counts
     arm9 = bytearray(b'\xEE' * (MAP_TABLE + shift + MAPS * 24 + 500))
     for number in range(MAPS):
         row = bytearray(24)
@@ -69,7 +72,7 @@ def platinum(shift=0, fairy=True):
         row[18] = 16 if number < 2 else 20 + number % 40
         at = MAP_TABLE + shift + number * 24
         arm9[at:at + 24] = row
-    return {'personal': pack(people), 'moves': pack(moves), 'encounters': pack(tables), 'arm9': bytes(arm9)}
+    return {'personal': pack(people), 'moves': pack(moves), 'encounters': pack(tables), 'learnsets': pack(learned), 'arm9': bytes(arm9)}
 
 
 def white2():
@@ -85,7 +88,8 @@ def white2():
         struct.pack_into('<H', zones, zone * 48 + 0x14, 0x0100 | (zone if zone < 4 else 0xFF))  # only the low byte counts
         zones[zone * 48 + 0x1A] = 14 + zone
     return {'personal': pack(people), 'moves': pack(moves), 'encounters': pack([season + summer] * 4),
-            'zones': pack([bytes(zones)]), 'arm9': b'\0' * 16}
+            'zones': pack([bytes(zones)]),
+            'learnsets': pack([struct.pack('<8H', 33, 1, 414, 65535, 98, 9, 65535, 65535)] * 709), 'arm9': b'\0' * 16}
 
 
 def upload(parts):
@@ -104,6 +108,19 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(found['encounters']['16'], [['Caminando', [[396, 0, 2, 4], [399, 0, 2, 4]]],
                                                      ['Pokéradar', [[1, 0, 2, 4], [2, 0, 2, 4]]], ['Surf', [[72, 0, 20, 30]]]])
         self.assertEqual(found['warning'], '')
+
+    def test_moves_by_level(self):
+        found = parse('CPUE', platinum())
+        self.assertEqual(found['learnsets']['25:0'], [84, 1, 98, 13, 85, 50])
+        self.assertEqual(found['learnsets']['386:1'], [100, 20])
+        self.assertNotIn('386:2', found['learnsets'], 'una forma igual no se repite')
+        self.assertEqual(parse('IRDO', white2())['learnsets']['1:0'], [33, 1, 98, 9])
+
+    def test_unreadable_moves_by_level_keep_the_rest(self):
+        found = parse('CPUE', {**platinum(), 'learnsets': pack([struct.pack('<2H', 500, 0xFFFF)] * 508)})
+        self.assertEqual(found['learnsets'], {})
+        self.assertIn('movimientos por nivel', found['warning'])
+        self.assertTrue(found['encounters'])
 
     def test_the_unused_type_is_left_alone_without_fairy(self):
         self.assertIsNone(parse('CPUE', platinum(fairy=False))['moves']['174'][0])
@@ -229,6 +246,16 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual((self.root / 'rom-data.json').read_bytes(), saved)
         self.assertEqual([p.name for p in self.root.glob('rom-data*')], ['rom-data.json'])
 
+    def test_data_saved_before_moves_by_level_is_still_valid(self):
+        self.load()
+        path = self.root / 'rom-data.json'
+        old = json.loads(path.read_text(encoding='utf-8'))
+        del old['learnsets']
+        path.write_text(json.dumps(old), encoding='utf-8')
+        manager = RomDataManager(path)
+        self.assertTrue(manager.active('Renegade Platinum'))
+        self.assertIsNone(manager.learnset(25, 0, 'Renegade Platinum'))
+
     def test_copies_and_deletion_include_the_file(self):
         self.assertTrue(BACKUP_FILES.fullmatch('rom-data.json'))
         self.assertIn('rom-data.json', PRINCIPAL_FILE_PATTERNS)
@@ -251,7 +278,7 @@ class ServiceTests(unittest.TestCase):
                 link.close()
         status, info = ask('GET', '/api/rom-data?game=Renegade%20Platinum')
         self.assertEqual((status, info['code'], info['loaded']), (200, 'CPU', False))
-        self.assertEqual(set(info['files']), {'personal', 'moves', 'encounters'})
+        self.assertEqual(set(info['files']), {'personal', 'moves', 'encounters', 'learnsets'})
         self.assertIsNone(ask('GET', '/api/rom-data?game=Ultra%20Moon%201.0')[1]['files'])
         body = {'game': 'Renegade Platinum', 'code': 'CPUE', 'file': 'r.nds', 'parts': upload(platinum())}
         # Refused before reading the body, so a large one could fail while it is being sent.
@@ -260,6 +287,10 @@ class ServiceTests(unittest.TestCase):
         status, info = ask('POST', '/api/rom-data/load', body)
         self.assertEqual((status, info['active'], info['counts']['moves']), (200, True, 467))
         self.assertTrue(any('wild' in r for r in ask('GET', '/api/routes')[1]['routes']))
+        own = ask('GET', '/api/learnset?species=25&form=0&level=13')[1]
+        self.assertEqual((own['from_rom'], own['source'], [m['id'] for m in own['moves']]), (True, 'Tu ROM', [98, 84]))
+        partner = ask('GET', '/api/learnset?species=25&form=0&level=13&game=Renegade%20Platinum')[1]
+        self.assertEqual((partner['from_rom'], partner['source']), (False, 'Referencia Platino'))
         # The partner's catalog never carries the data of the local ROM.
         self.assertFalse(any('wild' in r for r in ask('GET', '/api/routes?game=Renegade%20Platinum')[1]['routes']))
         self.assertEqual(ask('POST', '/api/rom-data/load', {**body, 'code': 'ADAE'})[0], 400)

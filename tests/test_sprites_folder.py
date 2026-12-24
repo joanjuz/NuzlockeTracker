@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import desktop
+from tracker import desktop_home
 from tracker.custom_sprites import IMPORTED_LIST, import_portable_sprites
 
 
@@ -63,11 +63,11 @@ class SpritesFolderTests(unittest.TestCase):
         self.assertEqual(self.copy(), 3)
 
     def test_the_application_uses_the_fixed_folder(self):
-        with patch.object(desktop, 'layout_directory', return_value=self.root / 'app' / 'layout'):
-            self.assertEqual(desktop.custom_sprites_folder(self.home), self.new)
+        with patch.object(desktop_home, 'layout_directory', return_value=self.root / 'app' / 'layout'):
+            self.assertEqual(desktop_home.custom_sprites_folder(self.home), self.new)
             self.assertIn('25.png', self.files())
-            with patch.object(desktop, 'import_portable_sprites', side_effect=OSError):
-                self.assertEqual(desktop.custom_sprites_folder(self.home), self.new, 'un fallo no impide abrir')
+            with patch.object(desktop_home, 'import_portable_sprites', side_effect=OSError):
+                self.assertEqual(desktop_home.custom_sprites_folder(self.home), self.new, 'un fallo no impide abrir')
 
 
 if __name__ == '__main__':

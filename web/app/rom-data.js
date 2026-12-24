@@ -75,7 +75,7 @@ async function romDataPost(action,data){
     headers:{'Content-Type':'application/json','X-Tracker-Token':token},body:JSON.stringify(data)});
   const result=await response.json();
   if(!response.ok)throw Error(result.error||'No se pudieron guardar los datos de la ROM.');
-  forgetRouteCatalogs();
+  forgetRouteCatalogs();learnsetCache.clear();
   return result;
 }
 async function loadRomData(){

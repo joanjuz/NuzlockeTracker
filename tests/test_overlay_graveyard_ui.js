@@ -2,7 +2,7 @@
 // Ejecuta overlay.js real: capa «Cementerio» de OBS.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const source=fs.readFileSync(path.join(__dirname,'../web/overlay.js'),'utf8');
+const source=require('./ui_shared.js').pageSource('overlay.html');
 const css=fs.readFileSync(path.join(__dirname,'../web/overlay.css'),'utf8');
 
 class Element {

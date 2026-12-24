@@ -50,7 +50,7 @@ class StatePersistenceTests(unittest.TestCase):
                 count['n'] += 1
                 raise PermissionError(13, 'Acceso denegado', str(dst))
             return REAL_REPLACE(src, dst)
-        return patch('tracker.service.os.replace', side_effect=replace), count
+        return patch('tracker.service.state_store.os.replace', side_effect=replace), count
 
     def test_locked_state_json_publishes_revision_and_warning_without_raising(self):
         before = self.service.snapshot()['revision']
@@ -209,8 +209,8 @@ class SnapshotFieldsTests(unittest.TestCase):
     def test_gen7_poll_does_not_deep_copy_whole_state(self):
         self.service.reader = object()
         self.service.handle({'action': 'scan'})
-        with patch('tracker.service.capture_party', return_value=b''), \
-                patch('tracker.service.decode_party', return_value=[None] * 6), \
+        with patch('tracker.service.polling.capture_party', return_value=b''), \
+                patch('tracker.service.polling.decode_party', return_value=[None] * 6), \
                 patch('tracker.gen7_pc.read_box', return_value=bytes(6960)), \
                 patch.object(self.service, 'snapshot', side_effect=AssertionError('snapshot completo')):
             for _ in range(32):

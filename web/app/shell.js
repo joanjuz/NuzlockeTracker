@@ -1,8 +1,8 @@
 'use strict';
 // Tabs, navigation strip, companion view switch and display preferences.
-const views={dead:['Muertos',''],party:['Equipo actual',''],boxes:['Tus cajas',''],places:['Rutas',''],progress:['Progreso',''],analysis:['Análisis del equipo',''],overlay:['Diseñar overlay para OBS',''],connection:['Conexión','']};
+const views={battle:['Combate',''],dead:['Muertos',''],party:['Equipo actual',''],boxes:['Tus cajas',''],places:['Rutas',''],progress:['Progreso',''],analysis:['Análisis del equipo',''],overlay:['Diseñar overlay para OBS',''],connection:['Conexión','']};
 function switchTab(tab){
-  if(companionView&&(tab==='connection'||tab==='progress'))return;
+  if(companionView&&['connection','progress','battle'].includes(tab))return;
   if(tab==='overlay'){
     // The overlay editor iframe loads lazily on its first visit.
     const frame=$('overlay-editor-frame');
@@ -28,6 +28,7 @@ function renderActiveView(){
   if(!$('progress-view').hidden)renderProgress();
   if(!$('dead-view').hidden)renderDead();
   if(!$('analysis-view').hidden)renderAnalysis();
+  if(!$('battle-view').hidden&&!companionView)renderBattle();
 }
 
 // The editor reports its natural content height; only this iframe may resize it.
@@ -65,8 +66,10 @@ function setCompanionView(enabled,remote){
   document.querySelector('nav button[data-tab="connection"]').disabled=companionView;
   // Level caps are local to this run: a partner's view has none. A local draft is kept, not discarded.
   const progressTab=document.querySelector('nav button[data-tab="progress"]');if(progressTab)progressTab.disabled=companionView;
+  // The battle is read from this computer's emulator only.
+  const battleTab=document.querySelector('nav button[data-tab="battle"]');if(battleTab)battleTab.disabled=companionView;
   renderScreen(companionView?remote:localState);
-  if(companionView&&['connection','progress'].includes(document.querySelector('nav button.active')?.dataset.tab))switchTab('party');
+  if(companionView&&['connection','progress','battle'].includes(document.querySelector('nav button.active')?.dataset.tab))switchTab('party');
 }
 window.setCompanionView=setCompanionView;
 $('theme').value=document.documentElement.dataset.theme||'dark';$('theme').onchange=()=>{document.documentElement.dataset.theme=$('theme').value;try{localStorage.setItem('progressive-theme',$('theme').value)}catch(e){}};

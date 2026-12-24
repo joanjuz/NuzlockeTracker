@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=file=>fs.readFileSync(path.join(__dirname,'../web',file),'utf8');
-const source=read('overlay.js'),css=read('overlay.css');
+const source=require('./ui_shared.js').pageSource('overlay.html'),css=read('overlay.css');
 
 class Element {
   constructor(tag){

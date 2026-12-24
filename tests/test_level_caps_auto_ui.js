@@ -1,5 +1,5 @@
 'use strict';
-// Automatic stage advance UI (web/app/progress.js): the opt-in switch and the notice with undo.
+// Automatic stage advance UI (web/app/progress.js): the switch and the notice with undo.
 const assert=require('node:assert/strict'),vm=require('node:vm');
 const {loadShared,scripts,read}=require('./ui_shared.js');
 let checks=0;const ok=(value,message)=>{assert.ok(value,message);checks++};const eq=(a,b,message)=>{assert.deepEqual(a,b,message);checks++};
@@ -28,18 +28,18 @@ const stage=(id,name,cap)=>({id,name,cap});
 const stages=[stage('a','Gimnasio 1',14),stage('b','Gimnasio 2',20),stage('c','Liga',50)];
 const caps=current=>{const index=stages.findIndex(s=>s.id===current);
   return {status:'ok',configured:true,show:true,stages,current,current_index:index,current_cap:stages[index].cap,current_name:stages[index].name,total:3,decreasing:[],removed_current:null,rejected_kept:false}};
-const advance={id:'e1',kind:'advance',at:'2026-11-16T10:00:00+00:00',pokemon:'Chispa',from_level:14,to_level:15,from_stage:stages[0],to_stage:stages[1]};
+const advance={id:'e1',kind:'advance',at:'2026-11-16T10:00:00+00:00',members:[{name:'Chispa',level:15},{name:'Rayo',level:16}],from_stage:stages[0],to_stage:stages[1]};
 const snapshot=(auto,current='b')=>({level_caps:caps(current),level_caps_auto:auto,party:[{species:'Pikachu',nickname:'Chispa',level:15},null,null,null,null,null]});
 const plain=value=>JSON.parse(JSON.stringify(value));
 
-// --- The switch: off by default, sends its own command, explains itself.
+// --- The switch: sends its own command, explains itself.
 {
   const {ctx,$,commands,run}=load();
   ctx.state=snapshot({enabled:false,read_only:false,event:null});
   run('renderProgress()');
   let html=$('caps-current').innerHTML;
-  ok(/<input type="checkbox" id="caps-auto" aria-describedby="caps-auto-note"> Sugerir la siguiente etapa al superar el límite<\/label>/.test(html),'Desactivada de forma predeterminada');
-  ok(html.includes('Desactivado de forma predeterminada')&&html.includes('Requiere tu confirmación')&&html.includes('No modifica el juego'));
+  ok(/<input type="checkbox" id="caps-auto" aria-describedby="caps-auto-note"> Cambiar de etapa automáticamente según el nivel del equipo<\/label>/.test(html),'Refleja la opción apagada');
+  ok(html.includes('cuando dos o más Pokémon del equipo superan su límite')&&html.includes('Puedes deshacer el cambio')&&html.includes('No modifica el juego'));
   ok(html.includes('id="caps-show" checked')&&html.includes('id="caps-select"'),'La selección manual sigue disponible');
   ctx.capsChange({target:{id:'caps-auto',checked:true}});
   ctx.capsChange({target:{id:'caps-auto',checked:false}});
@@ -61,7 +61,7 @@ const plain=value=>JSON.parse(JSON.stringify(value));
   ctx.state=snapshot({enabled:true,read_only:false,event:advance});
   run('renderLevelCapIndicators(state)');
   eq($('level-cap-auto-notice').hidden,false);
-  eq($('level-cap-auto-text').textContent,'Etapa avanzada automáticamente a «Gimnasio 2» (Nv. 20). Chispa subió del nivel 14 al 15 y superó el límite de «Gimnasio 1» (Nv. 14).');
+  eq($('level-cap-auto-text').textContent,'Nueva etapa: «Gimnasio 2» (Nv. 20). Chispa (Nv. 15) y Rayo (Nv. 16) superan el límite de «Gimnasio 1» (Nv. 14).');
   eq($('level-cap-auto-action').textContent,'Deshacer');
   $('level-cap-auto-action').onclick();
   eq(plain(commands),[{action:'level_caps_current',stage:'a'}],'Deshacer es una elección manual de la etapa anterior');
@@ -87,15 +87,14 @@ const plain=value=>JSON.parse(JSON.stringify(value));
   $('level-cap-auto-action').onclick();
   eq(plain(commands),[{action:'level_caps_current',stage:'y'}]);
 }
-// --- A same-team save state is indistinguishable from a level-up: always ask.
+// --- One Pokémon above the cap: always ask.
 {
   const {ctx,$,commands,run}=load();
-  const suggest={...advance,id:'uncertain',kind:'suggest',reason:'unverified_level_up'};
+  const suggest={...advance,id:'uncertain',kind:'suggest',reason:'one_above',pokemon:'Chispa',from_level:14,to_level:15};
   ctx.state=snapshot({enabled:true,read_only:false,event:suggest},'a');
   run('renderLevelCapIndicators(state)');
-  ok($('level-cap-auto-text').textContent.includes('pasó del nivel 14 al 15'));
-  ok($('level-cap-auto-text').textContent.includes('estado guardado'));
-  ok($('level-cap-auto-text').textContent.includes('Confirma si quieres pasar'));
+  ok($('level-cap-auto-text').textContent.includes('subió del nivel 14 al 15'));
+  ok($('level-cap-auto-text').textContent.includes('cuando lo superen dos o más'));
   eq(commands.length,0,'Detectar y mostrar no cambia la etapa');
   $('level-cap-auto-action').onclick();
   eq(plain(commands),[{action:'level_caps_current',stage:'b'}],'Solo confirmar cambia la etapa');
@@ -121,7 +120,7 @@ const plain=value=>JSON.parse(JSON.stringify(value));
     eq($('level-cap-auto-notice').hidden,true);
   }
   const hostile='<img src=x onerror=alert(1)>';
-  ctx.state=snapshot({enabled:true,read_only:false,event:{...advance,id:'h',pokemon:hostile,to_stage:stage('b',hostile,20)}});
+  ctx.state=snapshot({enabled:true,read_only:false,event:{...advance,id:'h',members:[{name:hostile,level:hostile},null],to_stage:stage('b',hostile,20)}});
   run('renderLevelCapIndicators(state)');
   eq($('level-cap-auto-notice').hidden,false);
   ok($('level-cap-auto-text').textContent.includes(hostile)&&$('level-cap-auto-text').innerHTML==='','Se escribe como texto, no como HTML');

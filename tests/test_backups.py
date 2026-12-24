@@ -9,7 +9,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import tracker.backups as backups
-from desktop import LocalBackend
+from tracker.desktop_backend import LocalBackend
 from tracker.backups import BackupStore, read_run, write_run
 from tracker.layout_export import BLANK_PNG, PartyLayoutExporter
 from tracker.progress import RunProgress
@@ -130,9 +130,9 @@ class LiveBackupTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
-        for mock in (patch('desktop.PartyLayoutExporter', side_effect=lambda *args, **kwargs:
+        for mock in (patch('tracker.desktop_backend.PartyLayoutExporter', side_effect=lambda *args, **kwargs:
                            PartyLayoutExporter(*args, downloader=lambda _: BLANK_PNG, **kwargs)),
-                     patch('desktop.CompanionSync.start')):
+                     patch('tracker.desktop_backend.CompanionSync.start')):
             mock.start()
             self.addCleanup(mock.stop)
         self.backend = LocalBackend(self.root / 'runtime', 'principal').start()

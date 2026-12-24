@@ -28,17 +28,18 @@ _GEN4 = {'personal': '/poketool/personal/', 'moves': '/poketool/waza/', 'encount
 # (Pearl's folder is from public documentation: no cartridge was available to check it)
 FILES: dict[str, dict[str, str]] = {
     'ADA': {'personal': _GEN4['personal'] + 'personal.narc', 'moves': _GEN4['moves'] + 'waza_tbl.narc',
-            'encounters': _GEN4['encounters'] + 'd_enc_data.narc'},
+            'encounters': _GEN4['encounters'] + 'd_enc_data.narc', 'learnsets': _GEN4['personal'] + 'wotbl.narc'},
     'APA': {'personal': '/poketool/personal_pearl/personal.narc|' + _GEN4['personal'] + 'personal.narc', 'moves': _GEN4['moves'] + 'waza_tbl.narc',
-            'encounters': _GEN4['encounters'] + 'p_enc_data.narc'},
+            'encounters': _GEN4['encounters'] + 'p_enc_data.narc',
+            'learnsets': '/poketool/personal_pearl/wotbl.narc|' + _GEN4['personal'] + 'wotbl.narc'},
     'CPU': {'personal': _GEN4['personal'] + 'pl_personal.narc', 'moves': _GEN4['moves'] + 'pl_waza_tbl.narc',
-            'encounters': _GEN4['encounters'] + 'pl_enc_data.narc'},
-    'IPK': {'personal': '/a/0/0/2', 'moves': '/a/0/1/1', 'encounters': '/a/0/3/7'},
-    'IPG': {'personal': '/a/0/0/2', 'moves': '/a/0/1/1', 'encounters': '/a/1/3/6'},
-    'IRB': {'personal': '/a/0/1/6', 'moves': '/a/0/2/1', 'encounters': '/a/1/2/6', 'zones': '/a/0/1/2'},
-    'IRA': {'personal': '/a/0/1/6', 'moves': '/a/0/2/1', 'encounters': '/a/1/2/6', 'zones': '/a/0/1/2'},
-    'IRE': {'personal': '/a/0/1/6', 'moves': '/a/0/2/1', 'encounters': '/a/1/2/7', 'zones': '/a/0/1/2'},
-    'IRD': {'personal': '/a/0/1/6', 'moves': '/a/0/2/1', 'encounters': '/a/1/2/7', 'zones': '/a/0/1/2'},
+            'encounters': _GEN4['encounters'] + 'pl_enc_data.narc', 'learnsets': _GEN4['personal'] + 'wotbl.narc'},
+    'IPK': {'personal': '/a/0/0/2', 'moves': '/a/0/1/1', 'encounters': '/a/0/3/7', 'learnsets': '/a/0/3/3'},
+    'IPG': {'personal': '/a/0/0/2', 'moves': '/a/0/1/1', 'encounters': '/a/1/3/6', 'learnsets': '/a/0/3/3'},
+    'IRB': {'personal': '/a/0/1/6', 'moves': '/a/0/2/1', 'encounters': '/a/1/2/6', 'zones': '/a/0/1/2', 'learnsets': '/a/0/1/8'},
+    'IRA': {'personal': '/a/0/1/6', 'moves': '/a/0/2/1', 'encounters': '/a/1/2/6', 'zones': '/a/0/1/2', 'learnsets': '/a/0/1/8'},
+    'IRE': {'personal': '/a/0/1/6', 'moves': '/a/0/2/1', 'encounters': '/a/1/2/7', 'zones': '/a/0/1/2', 'learnsets': '/a/0/1/8'},
+    'IRD': {'personal': '/a/0/1/6', 'moves': '/a/0/2/1', 'encounters': '/a/1/2/7', 'zones': '/a/0/1/2', 'learnsets': '/a/0/1/8'},
 }
 # Gen4 keeps the forms with their own stats after the last species and the eggs.
 _FORMS4 = {(386, 1): 496, (386, 2): 497, (386, 3): 498, (413, 1): 499, (413, 2): 500, (487, 1): 501, (492, 1): 502,
@@ -116,18 +117,49 @@ def _species(files: list[bytes], generation: int, maximum: int) -> dict[str, lis
         abilities = list(raw[0x16:0x18]) if generation == 4 else list(raw[0x18:0x1B])
         return [[raw[i] for i in (0, 1, 2, 4, 5, 3)], types, [a or abilities[0] for a in abilities]]
     found = {f'{i}:0': row(files[i]) for i in range(1, maximum + 1)}
-    if generation == 4:
-        forms = _FORMS4
-    else:
-        forms = {}
-        for i in range(1, maximum + 1):
-            first, count = struct.unpack_from('<H', files[i], 0x1C)[0], files[i][0x20]
-            if first:
-                forms.update({(i, form): first + form - 1 for form in range(1, count)})
-    for (number, form), index in forms.items():
+    for (number, form), index in _forms(files, generation, maximum).items():
         if index < len(files) and len(files[index]) >= size and files[index][0]:
             found[f'{number}:{form}'] = row(files[index])
     return found
+
+
+def _forms(files: list[bytes], generation: int, maximum: int) -> dict[tuple[int, int], int]:
+    """(species, form) -> row, for the forms with their own data."""
+    if generation == 4:
+        return _FORMS4
+    forms = {}
+    for i in range(1, maximum + 1):
+        first, count = struct.unpack_from('<H', files[i], 0x1C)[0], files[i][0x20]
+        if first:
+            forms.update({(i, form): first + form - 1 for form in range(1, count)})
+    return forms
+
+
+def _learnsets(files: list[bytes], generation: int, maximum: int, forms: dict[tuple[int, int], int]) -> dict[str, list[int]]:
+    """[move, level, move, level...] of each species, and of the forms whose list is different."""
+    last = 467 if generation == 4 else 559
+
+    def row(raw: bytes) -> list[int]:
+        found: list[int] = []
+        # Gen4 packs the level above the 9 bits of the move; Gen5 uses two numbers.
+        pairs = (((v & 0x1FF, v >> 9) if v != 0xFFFF else (0xFFFF, 0) for v, in struct.iter_unpack('<H', raw[:len(raw) // 2 * 2])) if generation == 4
+                 else struct.iter_unpack('<HH', raw[:len(raw) // 4 * 4]))
+        for move, level in pairs:
+            if move == 0xFFFF:
+                break
+            if move > last:
+                raise ValueError('La tabla de movimientos por nivel de la ROM no es válida.')
+            if move and level <= 100:  # Hacks switch entries off with move 0 or an impossible level.
+                found += [move, level]
+        return found
+    if len(files) <= maximum:
+        raise ValueError('La tabla de movimientos por nivel de la ROM no tiene el tamaño esperado.')
+    result = {f'{i}:0': row(files[i]) for i in range(1, maximum + 1)}
+    for (number, form), index in forms.items():
+        own = row(files[index]) if index < len(files) else []
+        if own and own != result[f'{number}:0']:
+            result[f'{number}:{form}'] = own
+    return result
 
 
 def _moves(files: list[bytes], generation: int, fairy: bool) -> dict[str, list[Any]]:
@@ -282,17 +314,24 @@ def parse(code: str, parts: dict[str, bytes]) -> dict[str, Any]:
         raise ValueError('Esta ROM no es de un juego de DS compatible.')
     generation = 5 if key.startswith('IR') else 4
     maximum = 649 if generation == 5 else 493
-    species = _species(narc(parts['personal']), generation, maximum)
+    people = narc(parts['personal'])
+    species = _species(people, generation, maximum)
     fairy = any(FAIRY in row[1] for row in species.values())
     tables = narc(parts['encounters'])
-    document = {'species': species, 'moves': _moves(narc(parts['moves']), generation, fairy), 'encounters': {}, 'warning': ''}
+    document = {'species': species, 'moves': _moves(narc(parts['moves']), generation, fairy), 'learnsets': {}, 'encounters': {}, 'warning': ''}
+    warnings = []
+    try:
+        document['learnsets'] = _learnsets(narc(parts['learnsets']), generation, maximum, _forms(people, generation, maximum))
+    except (ValueError, struct.error):
+        warnings.append('No se pudieron leer los movimientos por nivel de esta ROM; se muestran los del juego original.')
     try:
         places = (_maps5(b''.join(narc(parts['zones'])), len(tables), key in ('IRE', 'IRD')) if generation == 5
                   else _maps4(key, parts['arm9'], len(tables)))
         document['encounters'] = _encounters(places, tables, key, maximum)
     except (ValueError, struct.error, IndexError):
         # Heavily changed hacks may move their maps; the rest is still useful.
-        document['warning'] = 'No se pudieron relacionar los encuentros con las rutas de esta ROM.'
+        warnings.append('No se pudieron relacionar los encuentros con las rutas de esta ROM.')
+    document['warning'] = ' '.join(warnings)
     return document
 
 
@@ -302,6 +341,8 @@ def _valid(document: Any) -> bool:
         ok = ok and all(len(s) == 6 and all(type(v) is int for v in (*s, *t, *a)) and t and max(t) <= FAIRY and min(t) >= 0
                         for s, t, a in document['species'].values())
         ok = ok and all(len(row) == 6 and (row[0] is None or 0 <= row[0] <= FAIRY) and row[1] in (0, 1, 2) for row in document['moves'].values())
+        # Added in v1.9: files saved by earlier versions do not have it.
+        ok = ok and all(len(row) % 2 == 0 and all(type(v) is int and v >= 0 for v in row) for row in document.get('learnsets', {}).values())
         return bool(ok and all(isinstance(m, str) and all(len(s) == 4 for s in rows)
                                for place in document['encounters'].values() for m, rows in place))
     except (KeyError, TypeError, ValueError, AttributeError):
@@ -398,6 +439,11 @@ class RomDataManager:
         kind, category, power, accuracy, pp, priority = row
         return {**({} if kind is None else {'type': TYPE_NAMES[kind]}), 'category': ('Estado', 'Físico', 'Especial')[category],
                 'power': power, 'accuracy': accuracy, 'pp': pp, 'priority': priority, 'source': SOURCE, 'rom_override': True}
+
+    def learnset(self, number: Any, form: Any, game: str) -> list[int] | None:
+        document = self._active(game)
+        rows = document.get('learnsets', {}) if document else {}
+        return rows.get(f'{number}:{form}') or rows.get(f'{number}:0')
 
     def encounters(self, game: str) -> dict[str, list[list[Any]]]:
         document = self._active(game)

@@ -24,6 +24,7 @@ Rutas de conjuntos, iconos propios y cementerio:
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from tracker.custom_sprites import MEDIA_TYPES
@@ -38,6 +39,7 @@ PRESET_LIMIT = 1024
 BUNDLE_LIMIT = 48_000_000  # configuración exportada: ajustes + PNG + fuentes
 FONT_LIMIT = 4300000
 SETTINGS_LIMIT = 24576
+EXAMPLE_SPRITE = Path(__file__).resolve().parents[2] / 'data' / 'sprites' / '94.png'  # Gengar
 SHARE_LIMIT = 256
 
 FONT_TYPES = {'ttf': 'font/ttf', 'otf': 'font/otf', 'woff': 'font/woff', 'woff2': 'font/woff2'}
@@ -47,11 +49,14 @@ OVERLAY_FILES = {
     '/overlay': ('web/overlay.html', 'text/html; charset=utf-8'),
     '/overlay/editor': ('web/overlay-editor.html', 'text/html; charset=utf-8'),
     '/overlay.js': ('web/overlay.js', 'text/javascript; charset=utf-8'),
+    '/overlay-alerts.js': ('web/overlay-alerts.js', 'text/javascript; charset=utf-8'),
     '/overlay.css': ('web/overlay.css', 'text/css; charset=utf-8'),
     '/overlay-editor.js': ('web/overlay-editor.js', 'text/javascript; charset=utf-8'),
     '/overlay-editor.css': ('web/overlay-editor.css', 'text/css; charset=utf-8'),
 }
-REMOTE_OVERLAY_FILES = {'/overlay', '/overlay.js', '/overlay.css', '/overlay-layout.js'}
+OVERLAY_FILES.update({f'/editor/{name}.js': (f'web/editor/{name}.js', 'text/javascript; charset=utf-8')
+                      for name in ('core', 'sources', 'images', 'alerts', 'presets', 'tabs')})
+REMOTE_OVERLAY_FILES = {'/overlay', '/overlay.js', '/overlay-alerts.js', '/overlay.css', '/overlay-layout.js'}
 
 
 def _png_or_404(req, raw, kind='image/png'):
@@ -167,6 +172,11 @@ def graveyard_image(req, match):
     req.reply(200, raw, MEDIA_TYPES.get(kind, 'image/png'))
 
 
+def example_sprite(req, _match):
+    """Picture for the test alerts of a run without Pokémon."""
+    req.reply(200, EXAMPLE_SPRITE.read_bytes(), 'image/png')
+
+
 def alert_media(req, match):
     found = req.ctx.overlay.alert_file(match[1], match[2])
     req.reply(200, *found) if found else req.reply(404, {})
@@ -225,6 +235,7 @@ ROUTES_GET = [
     exact('/overlay/death-image', death_image, remote=True, needs_overlay=True),
     exact('/overlay/slot-frame.png', slot_frame, remote=True, needs_overlay=True),
     route(r'/overlay/graveyard/([0-9a-f]{12})', graveyard_image, remote=True, needs_overlay=True),
+    exact('/overlay/example.png', example_sprite, remote=True, needs_overlay=True),
     route(r'/overlay/alert-media/(capture|death|stage)/(image|sound)', alert_media, remote=True, needs_overlay=True),
     # Nuevas rutas GET de overlay aquí (ver docstring del módulo).
     *file_routes(OVERLAY_FILES, remote=REMOTE_OVERLAY_FILES, needs_overlay=True),

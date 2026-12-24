@@ -8,7 +8,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from desktop import LocalBackend, acquire_profile_lock
+from tracker.desktop_backend import LocalBackend
+from tracker.desktop_home import acquire_profile_lock
 from tracker import update_install
 from tracker.update_install import UpdateInstaller, clean_environment, expected_hash, trusted
 

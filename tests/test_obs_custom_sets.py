@@ -260,6 +260,20 @@ class ObsRoutesTests(unittest.TestCase):
         self.assertEqual((status, kind), (200, 'image/gif'))
         self.assertEqual(raw, gif.getvalue())
 
+    def test_death_alert_picture_is_the_sprite_of_the_fallen_pokemon(self):
+        (self.custom / '25.png').write_bytes(RED)
+        mon = {'species_id': 25, 'species': 'Pikachu', 'nickname': 'Chispa', 'form': 0, 'level': 12, 'hp': 20, 'max_hp': 20, 'egg': False,
+               'checksum_valid': True, 'moves': [0, 0, 0, 0], 'met_location_id': 8, 'encryption_constant': 5, 'origin_version': 33}
+        live = {'status': 'connected', 'message': ''}
+        self.service.update(party=[mon, *[None] * 5], stale=False, connection=live)
+        self.service.update(party=[{**mon, 'hp': 0}, *[None] * 5], stale=False, connection=live)
+        event = self.overlay.public_state()['events'][-1]
+        self.assertEqual((event['kind'], event['nickname']), ('death', 'Chispa'))
+        for remote in (False, True):
+            self.assertEqual(self.call('GET', f"/overlay/graveyard/{event['image_rev']}", remote=remote)[2], RED)
+            status, kind, raw = self.call('GET', '/overlay/example.png', remote=remote)
+            self.assertEqual((status, kind, raw[:4]), (200, 'image/png', b'\x89PNG'))
+
     def test_graveyard_image_by_stable_id_locally_and_over_vpn(self):
         (self.custom / 'HD' / '25.png').write_bytes(BLUE)
         (self.custom / '25.png').write_bytes(RED)

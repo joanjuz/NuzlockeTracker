@@ -6,8 +6,8 @@ from urllib.error import HTTPError
 from unittest.mock import patch
 from tests import test_run_profiles
 from tracker.run_profiles import RunProfileStore, acquire_run_lock
-from desktop import automatic_session
-import desktop
+from tracker.desktop_home import automatic_session
+from tracker import desktop_home
 
 class ProfileDeletionStoreTests(unittest.TestCase):
     def test_deletes_only_named_run_and_survives_restart(self):
@@ -56,7 +56,7 @@ class ProfileDeletionStoreTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             store = RunProfileStore(Path(folder) / 'runtime')
             created = store.create('Reserva')
-            original = desktop.acquire_profile_lock
+            original = desktop_home.acquire_profile_lock
             removed = False
             def acquire(home, ident):
                 nonlocal removed
@@ -64,7 +64,7 @@ class ProfileDeletionStoreTests(unittest.TestCase):
                     removed = True
                     store.delete(ident)
                 return original(home, ident)
-            with acquire_run_lock(folder, 'principal'), patch('desktop.acquire_profile_lock', side_effect=acquire):
+            with acquire_run_lock(folder, 'principal'), patch('tracker.desktop_home.acquire_profile_lock', side_effect=acquire):
                 profile, lock, slot, slot_lock = automatic_session(folder)
                 try:
                     self.assertTrue(removed)
@@ -104,12 +104,12 @@ class ProfileDeletionHTTPTests(unittest.TestCase):
     def test_switch_rechecks_existence_after_acquiring_target_lock(self):
         ident = self.backend.create_profile('Se elimina en otra ventana')['created']
         current = self.backend.service
-        original = desktop.acquire_profile_lock
+        original = desktop_home.acquire_profile_lock
         def acquire(home, target):
             if target == ident:
                 self.backend.profiles.delete(target)
             return original(home, target)
-        with patch('desktop.acquire_profile_lock', side_effect=acquire):
+        with patch('tracker.desktop_backend.acquire_profile_lock', side_effect=acquire):
             with self.assertRaises(ValueError):
                 self.backend.switch_profile(ident)
         self.assertEqual(self.backend.profile, 'principal')

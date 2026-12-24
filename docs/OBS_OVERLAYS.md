@@ -28,6 +28,20 @@ Cambia el valor slot=1 por cualquier posición entre 1 y 6 para crear **18 eleme
 
 ## Personalización
 
+El editor está repartido en pestañas, con la vista previa siempre encima:
+
+| Pestaña | Contenido |
+| --- | --- |
+| Enlaces | Direcciones para OBS y acceso por Radmin VPN |
+| Equipo | Composición, sprites propios y recuadros |
+| Textos | Motes, objetos y datos |
+| Vida | Barras de PS |
+| Contadores | Estadísticas, muertes o vidas y cementerio |
+| Avisos | Captura, muerte y cambio de etapa |
+| Perfiles | Estilos guardados, copia de seguridad y restablecer |
+
+Al tocar un ajuste, la vista previa pasa a la fuente correspondiente. El editor recuerda la última pestaña.
+
 ### Recuadros y distribución estable
 
 Cada fuente conserva un tamaño calculado a partir del perfil, sin depender del tamaño del archivo de imagen ni de los datos que vayan llegando. El editor muestra las **dimensiones fijas para OBS** de cada enlace y una vista previa de la fuente real. Copia esos tamaños al crear la fuente de navegador; si reduces la ventana de la fuente, OBS recorta el área exterior en lugar de reorganizarla.
@@ -85,7 +99,7 @@ En el editor, elige qué aviso quieres personalizar (captura, muerte o cambio de
 - **Aspecto:** color del título, fondo y su opacidad (0 lo quita), posición y duración.
 - **Sonido:** un MP3, OGG o WAV de hasta 4 MB, con su volumen.
 
-La fuente, el color del texto y el contorno son comunes a los tres. «Probar aviso» lo muestra una vez en la vista previa y en las fuentes abiertas en OBS, sin tocar la partida.
+La fuente, el color del texto y el contorno son comunes a los tres. «Probar aviso» lo muestra una vez en la vista previa y en las fuentes abiertas en OBS, sin tocar la partida. En la prueba de Muerte sale el último Pokémon caído; si no hay ninguno, uno del equipo, y sin partida, un Gengar de ejemplo.
 
 - Al cambiar el formato o el tamaño, las medidas de la fuente cambian: ajusta el ancho y el alto en OBS a los que indica el editor.
 - El sonido sale por el audio del escritorio. Para tenerlo en el mezclador, activa «Controlar audio mediante OBS» en la fuente de navegador. Si tienes la fuente repetida, sonará en cada una.

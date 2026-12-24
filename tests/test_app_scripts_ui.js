@@ -11,7 +11,7 @@ const HOSTILE = '<img src=x onerror=alert(1)>';
 
 // --- Load order and CSP: only external scripts, analysis.js before the tracker, app.js last.
 assert.deepEqual(APP_SCRIPTS, ['app/helpers.js', 'app/profiles.js', 'app/backups.js', 'app/team.js', 'app/detail.js', 'app/analysis-pokemon.js', 'app/boxes.js', 'app/box-analysis.js',
-  'app/dead.js', 'app/routes.js', 'app/rom-data.js', 'app/progress.js', 'app/stage-lists.js', 'app/caps-proposal.js', 'app/analysis-view.js', 'app/team-builder.js', 'app/connection.js', 'app/shell.js',
+  'app/dead.js', 'app/routes.js', 'app/rom-data.js', 'app/progress.js', 'app/stage-lists.js', 'app/caps-proposal.js', 'app/analysis-view.js', 'app/battle.js', 'app/team-builder.js', 'app/connection.js', 'app/shell.js',
   'app/companion-loader.js', 'app/summary.js', 'app/update-notice.js', 'app.js']);
 const tags = html.match(/<script\b[^>]*>/g);
 assert.ok(tags.every(tag => /\ssrc="\/[\w/.-]+\.js"/.test(tag)), 'Sin scripts en línea (CSP script-src self)');
@@ -58,7 +58,7 @@ function loadAll({storage = {}, update = {current: '1.0.0', latest: null, update
   const nodes = {}, docListeners = [], requests = [], intervals = [];
   const $ = id => nodes[id] ??= new El(/^(box|game|mode|theme|analysis-\w+)$/.test(id) ? 'select' : 'div', id);
   const ctx = {
-    console, Option: function (text, value) { this.text = text; this.value = String(value); },
+    console, URLSearchParams, Option: function (text, value) { this.text = text; this.value = String(value); },
     setTimeout: () => 0, clearTimeout() {}, setInterval: (fn, ms) => intervals.push([fn, ms]), confirm: () => false,
     localStorage: storage === null ? {getItem() { throw Error('Bloqueado'); }, setItem() { throw Error('Bloqueado'); }}
       : {getItem: k => storage[k] ?? null, setItem: (k, v) => { storage[k] = String(v); }},

@@ -20,7 +20,7 @@ class FeatureApiTests(unittest.TestCase):
     def test_explicit_principal_uses_original_runtime_and_lock_home(self):
         root = Path('example-home')
         self.assertEqual(runtime_directory(root, 'principal'), runtime_directory(root))
-        from desktop import LocalBackend
+        from tracker.desktop_backend import LocalBackend
         implicit = LocalBackend(runtime_directory(root), 'principal')
         explicit = LocalBackend(runtime_directory(root, 'principal'), 'principal')
         self.assertEqual(implicit.profiles.runtime, explicit.profiles.runtime)

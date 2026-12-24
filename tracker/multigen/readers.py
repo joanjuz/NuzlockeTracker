@@ -10,6 +10,7 @@ import time
 from collections.abc import Callable, Iterator
 from typing import Any
 
+from tracker.battle_records import GEN4_IDENTITY, GEN4_LENGTH, GEN5_LENGTH, Record, decode_gen4, decode_gen5
 from tracker.process_memory import DiscoveryCancelled, DiscoveryError, WindowsProcess
 
 from .games import GAMES, MultiGame
@@ -27,6 +28,8 @@ class GameReader:
     game: MultiGame
     process: Any
     in_battle = False
+    # Both sides of the battle, for the «Combate» tab; None outside a battle or where it is not read.
+    battle: dict[str, Any] | None = None
     _battle_over: Battle | None = None
     _last_hp: tuple[int, ...] = ()
 
@@ -73,12 +76,7 @@ class GameReader:
     def _with_battle_hp(self, party: Box, battle: Battle, health: dict[int, tuple[int, int]]) -> Box:
         """The saved party keeps its HP until the battle ends: show the battle's own."""
         self.in_battle = False
-        current = tuple(p['hp'] for p in party if p)
-        # Once the saved party changes the battle is over, even if its records remain.
-        if battle and battle != self._battle_over and self._last_hp and current != self._last_hp:
-            self._battle_over = battle
-        self._last_hp = current
-        if not battle or battle == self._battle_over:
+        if not self._battle_goes_on(party, battle):
             return party
         for member in party:
             found = health.get(member['encryption_constant']) if member else None
@@ -86,6 +84,14 @@ class GameReader:
                 member['hp'] = found[0]
                 self.in_battle = True
         return party
+
+    def _battle_goes_on(self, party: Box, battle: Battle) -> bool:
+        current = tuple(p['hp'] for p in party if p)
+        # Once the saved party changes the battle is over, even if its records remain.
+        if battle and battle != self._battle_over and self._last_hp and current != self._last_hp:
+            self._battle_over = battle
+        self._last_hp = current
+        return bool(battle) and battle != self._battle_over
 
     def resume(self) -> None:
         pass  # No debugger: the emulator is never paused.
@@ -201,14 +207,17 @@ class DesmumeReader(GameReader):
 
     # Label Gen5 leaves on the battle record of each Pokémon, and the fields after it.
     BATTLE_LABEL = b'btl_pokeparam.c\0'
+    RECORD = 0x18  # from the label
+    FIRST_RIVAL = 12  # 0-5 the player's, 6-11 an ally's
 
-    def _battle_records(self) -> tuple[Battle, dict[int, tuple[int, int]]]:
-        """Who is fighting, and (HP, maximum) of the player's Pokémon by personality value."""
+    def _battle_records(self) -> tuple[Battle, dict[int, tuple[int, int]], dict[str, Any] | None]:
+        """Who is fighting, (HP, maximum) of the player's Pokémon by personality value, and both sides."""
         ram = self.read(self.RAM + 0x200000, 0x200000)
         origin = self.RAM + 0x200000
         word = lambda address: struct.unpack_from('<I', ram, address - origin)[0]  # noqa: E731
         inside = lambda address: origin <= address <= origin + len(ram) - 0x40     # noqa: E731
         everyone, health = [], {}
+        places: dict[int, int] = {}
         position = ram.find(self.BATTLE_LABEL)
         while position >= 0:
             label = origin + position
@@ -222,14 +231,125 @@ class DesmumeReader(GameReader):
             maximum, hp = struct.unpack_from('<2H', ram, label + 0x26 - origin)
             identity = word(pokemon)
             everyone.append((label, identity))
+            places.setdefault(ram[label + 0x31 - origin], label + self.RECORD)
             # 0-5 are the player's; the game keeps a second copy that runs ahead of the screen.
             if ram[label + 0x31 - origin] < 6 and 0 < maximum <= 999 and hp <= maximum:
                 health.setdefault(identity, (hp, maximum))
-        return tuple(everyone), health
+        return tuple(everyone), health, self._sides(ram, origin, places)
+
+    def _sides(self, ram: bytes, origin: int, places: dict[int, int]) -> dict[str, Any] | None:
+        """Records of both sides in Generation 5; ``places`` has the address of each battle number."""
+        sides: dict[str, Any] = {'verified': True, 'mine': [], 'rival': []}
+        fighting = self._in_field(ram, origin, set(places.values()))
+        for number, address in sorted(places.items()):
+            start = address - origin
+            if self.FIRST_RIVAL > number > 5 or start + GEN5_LENGTH > len(ram):
+                continue
+            record = decode_gen5(ram[start:start + GEN5_LENGTH])
+            if record is None:
+                continue
+            real, disguise = struct.unpack_from('<2I', ram, start)
+            identity = struct.unpack_from('<I', ram, real - origin)[0]
+            # Illusion: the screen shows another Pokémon of the team until it is hit.
+            for pointer in (disguise if number >= self.FIRST_RIVAL else 0, real):
+                shown = self._stored(ram, pointer - origin)
+                if shown is not None and pointer == disguise:
+                    record.update(species_id=shown['species_id'], form=shown['form'], types=None)
+                    break
+                if shown is not None and shown['species_id'] == record['species_id']:
+                    record['form'] = shown['form']
+            record.update(key=(number, identity), identity=identity, active=address in fighting)
+            sides['mine' if number < 6 else 'rival'].append(record)
+        return sides if sides['mine'] and sides['rival'] else None
+
+    @staticmethod
+    def _stored(ram: bytes, start: int) -> dict[str, Any] | None:
+        if not 0 <= start <= len(ram) - DS_STORED:
+            return None
+        try:
+            return decode_ds(ram[start:start + DS_STORED], 1, 5)
+        except InvalidPokemon:
+            return None
+
+    @staticmethod
+    def _in_field(ram: bytes, origin: int, records: set[int]) -> set[int]:
+        """Each trainer has six pointers and a count; the first one is the Pokémon in the field."""
+        found = set()
+        for record in records:
+            pattern = struct.pack('<I', record)
+            position = ram.find(pattern)
+            while position >= 0:
+                if position % 4 == 0 and position + 28 <= len(ram):
+                    *team, count = struct.unpack_from('<7I', ram, position)
+                    if 1 <= count <= 6 and records.issuperset(team[:count]) and not any(team[count:]):
+                        found.add(record)
+                        break
+                position = ram.find(pattern, position + 1)
+        return found
+
+    # Generation 4 only keeps a record of the Pokémon in the field: player, rival, and
+    # in double battles the second of each. Its place depends on the game and language,
+    # so it is found by the identity of a Pokémon of the team.
+    FIELD_SEARCH_SECONDS = 2.0
+    _field_at: int | None = None
+    _next_field_search = 0.0
+
+    def _field(self, data: bytes, party: Box) -> tuple[Battle, dict[str, Any]] | None:
+        team = {p['encryption_constant']: p for p in party if p}
+        everyone, sides = [], {'verified': True, 'mine': [], 'rival': []}  # type: ignore[var-annotated]
+        for place in range(4):
+            raw = data[place * GEN4_LENGTH:(place + 1) * GEN4_LENGTH]
+            record: Record | None = decode_gen4(raw)
+            identity = struct.unpack_from('<I', raw, GEN4_IDENTITY)[0]
+            own = team.get(identity)
+            if record is None or place == 0 and not record['transformed'] and (own is None or own['max_hp'] != record['max_hp']):
+                if place < 2:
+                    return None
+                continue
+            if place == 2 and own is None and not record['transformed']:
+                continue  # An ally's.
+            everyone.append((place, identity))
+            record.update(key=identity, identity=identity, active=True)
+            sides['rival' if place % 2 else 'mine'].append(record)
+        return tuple(everyone), sides
+
+    def _read_field(self, party: Box) -> tuple[Battle, dict[str, Any]] | None:
+        length = 4 * GEN4_LENGTH
+        if self._field_at is not None:
+            try:
+                found = self._field(self.twice(self._field_at, length), party)
+            except ValueError:
+                return None  # Changed between both readings.
+            if found:
+                return found
+        if time.monotonic() < self._next_field_search:
+            return None
+        self._next_field_search = time.monotonic() + self.FIELD_SEARCH_SECONDS
+        ram = self.read(self.RAM, self.SIZE)
+        for member in party:
+            pattern = struct.pack('<I', member['encryption_constant']) if member else b''
+            position = ram.find(pattern) if pattern else -1
+            while position >= 0:
+                start = position - GEN4_IDENTITY
+                if position % 4 == 0 and 0 <= start <= len(ram) - length:
+                    found = self._field(ram[start:start + length], party)
+                    if found and not found[1]['mine'][0]['transformed']:
+                        self._field_at = self.RAM + start
+                        return found
+                position = ram.find(pattern, position + 1)
+        return None
 
     def party(self) -> Box:
         party = self._saved_party()
-        return self._with_battle_hp(party, *self._battle_records()) if self.game.generation == 5 else party
+        if self.game.generation == 5:
+            everyone, health, sides = self._battle_records()
+            self._with_battle_hp(party, everyone, health)
+            self.battle = sides if self.in_battle else None
+        else:
+            # The saved team does not change until the battle ends.
+            field = self._read_field(party)
+            self.battle = field[1] if self._battle_goes_on(party, field[0] if field else ()) and field else None
+        return party
 
     def _saved_party(self) -> Box:
         if self.party_address is not None:

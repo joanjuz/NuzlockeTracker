@@ -2,7 +2,7 @@
 // Ejecuta overlay.js real: capa «Avisos» de OBS.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const source=fs.readFileSync(path.join(__dirname,'../web/overlay.js'),'utf8');
+const source=require('./ui_shared.js').pageSource('overlay.html');
 
 class Element {
   constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.attributes={};this.className='';
@@ -28,7 +28,7 @@ function harness(search='?layer=alerts'){
     alerts_show_captures:true,alerts_show_deaths:true,alerts_show_stages:true,alerts_seconds:6,alerts_size:24};
   context.overlayTest.appearance({...config});
   const group=()=>root.children.find(el=>el.className==='overlay-alerts');
-  return {root,timers,sounds,head,wait:s=>{now+=s*1000},draw:(...events)=>context.overlayTest.draw({party:[],events}),
+  return {context,root,timers,sounds,head,wait:s=>{now+=s*1000},draw:(...events)=>context.overlayTest.draw({party:[],events}),
     drawTeam:(party,...events)=>context.overlayTest.draw({party,events}),
     apply(changes){Object.assign(config,changes);context.overlayTest.appearance({...config})},
     card:()=>group().children[0]||null,texts:()=>group().children[0]?.children.at(-1).children.map(el=>el.textContent)};
@@ -65,6 +65,22 @@ const stage={id:'c',kind:'stage',name:'Primer gimnasio',cap:20};
   const one=harness('?layer=alerts&sample=1&kind=death');one.draw();assert.equal(one.texts()[0],'Ha caído');
   one.apply({alert_death_title:'Muerto'});one.draw();assert.equal(one.texts()[0],'Muerto','la vista previa se repite al cambiar un ajuste');
   assert.equal(harness('?layer=alerts&sample=1&kind=toString').card(),null);
+}
+{ // La prueba del aviso de muerte siempre enseña un sprite: el último caído, el equipo o, sin partida, uno incluido.
+  const fallen={image_rev:'aaa000000000',nickname:'Rex',species:'Tyrantrum',level:40,route:'Ruta 9'},prueba=n=>({id:'prueba-'+n,kind:'death',test:true});
+  const image=h=>h.card().children[0].children[0].src,run=(state,n)=>{const h=harness(),d=s=>h.context.overlayTest.draw(s);d(state);d({...state,events:[prueba(n)]});d({...state,events:[prueba(n)]});return h};
+  let h=run({party:[],events:[],graveyard:[fallen]},1);
+  assert.equal(image(h),'/overlay/graveyard/aaa000000000');assert.deepEqual(h.texts(),['Ha caído','Rex · Tyrantrum','Nv. 40 · Ruta 9']);
+  h=run({party:[{present:true,slot:3,nickname:'Vivo',level:9,image_rev:'5',image_format:'png'}],events:[],graveyard:[]},2);
+  assert.match(image(h),/^\/overlay\/media\/pokemon_3\.png/);
+  h=run({party:[],events:[],graveyard:[]},3);assert.equal(image(h),'/overlay/example.png');
+}
+{ // Un sprite real que aún se está descargando se vuelve a pedir mientras dura el aviso.
+  const h=harness();h.draw();h.draw(death);
+  const img=h.card().children[0].children[0];h.timers.length=0;
+  img.listeners.error();assert.equal(img.style.visibility,'hidden');
+  const retry=h.timers.find(t=>t.ms<=1000);assert.ok(retry,'reintento en menos de un segundo');retry.fn();
+  assert.equal(img.src,'/overlay/graveyard/def000000000?retry=1');img.listeners.load();assert.equal(img.style.visibility,'visible');
 }
 { // Textos propios: campos conocidos, líneas vacías fuera y nunca HTML.
   const h=harness();h.draw();

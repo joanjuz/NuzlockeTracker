@@ -2,7 +2,7 @@
 import copy,time,tempfile,unittest
 from pathlib import Path
 from tracker.service import TrackerService
-from tracker.progress import RunProgress,pokemon_key
+from tracker.progress import RunProgress, pokemon_key
 from tracker.profiles import PROFILES
 from test_gen6_boxes import Gen6Memory
 from test_gen6_compat import party_fixture

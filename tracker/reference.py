@@ -1,6 +1,7 @@
 """Reference data, distinct from live PK7 values and randomizer metadata."""
 import copy,json
 from pathlib import Path
+from .learnsets import learned, reference as reference_learnset
 from .species_reference import SpeciesReference
 from .multigen import reference as multigen
 from .multigen.games import GAMES as MULTIGEN_GAMES
@@ -66,6 +67,17 @@ class ReferenceData:
         if self.rom_data is not None and self.game_provider is not None:
             result.update(self.rom_data.move(id,self.game_provider()) or {})
         return result
+    def learnset(self,species,form,level,game,catalog,local=True):
+        """Moves a Pokémon may already have learned by level. ``local`` allows the data of the player's own ROM."""
+        own=self.rom_data.learnset(species,form,game) if local and self.rom_data is not None else None
+        found=(own,ROM_SOURCE) if own else reference_learnset(species,form,game)
+        moves=[]
+        for ident,at in learned(found[0],level) if found else ():
+            try:known=self.move(ident,catalog)
+            except ValueError:known={}
+            moves.append({'id':ident,'level':at,'name':known.get('name') or catalog.name('moves',ident),
+                          'type':known.get('type'),'category':known.get('category')})
+        return {'species_id':species,'form':form,'level':level,'game':game,'source':found[1] if found else None,'from_rom':bool(own),'moves':moves}
     def wild(self,game,catalog):
         """Route catalog plus the wild Pokémon read from the player's ROM, when there are any."""
         result=self.routes(game)
