@@ -1,4 +1,4 @@
-PROGRESSIVE TRACKER v1.8.0 - GUIA DE INICIO (WINDOWS)
+PROGRESSIVE TRACKER v1.9.0 - GUIA DE INICIO (WINDOWS)
 
 DESCARGAR
 1. Descarga PokemonTracker-Windows-x64.zip desde:
@@ -26,7 +26,7 @@ CONECTAR UN JUEGO
 
 OBS
 1. Abre el editor OBS dentro de Progressive Tracker.
-2. Copia las URL locales de sprites, motes, PS, muertes/vidas, avisos o composicion.
+2. Copia las URL locales de sprites, motes, PS, muertes/vidas, avisos, combate o composicion.
    Desde v1.7.0 no cambian: si vienes de otra version, copialas otra vez.
 3. Pegalas en OBS Studio como Fuente de navegador, con fondo transparente.
 4. Puedes importar sprites PNG, APNG, GIF o WebP personalizados desde
