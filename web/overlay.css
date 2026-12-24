@@ -144,16 +144,51 @@ body{font-family:var(--font);color:var(--fg);padding:0}
 .grave-title{height:1.3em;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
 
 /* Alerts (standalone source only): empty and transparent between events. */
-.overlay-alerts{width:var(--alerts-width);height:var(--alerts-height);overflow:hidden;font-size:var(--alerts-size,24px);
-  font-weight:var(--weight);color:var(--fg);line-height:1.25}
-.alert{display:flex;align-items:center;gap:.6em;height:100%;box-sizing:border-box;padding:.3em .7em;
-  border-radius:.3em;background:#14181fd9;animation:alert-in .35s ease-out}
-.alert-death{--alert:#ef5967}.alert-stage{--alert:#f2c15c}
-.alert .grave-sprite{width:3.4em;height:3.4em;flex:none;opacity:1;filter:none}
-.alert-death .grave-sprite{filter:grayscale(1)}
-.alert-text{display:flex;flex-direction:column;min-width:0}
+.overlay-alerts{display:grid;grid-template:100%/100%;width:var(--alerts-width);height:var(--alerts-height);overflow:hidden;
+  font-family:var(--alerts-font,var(--font));font-size:var(--alerts-size,24px);font-weight:var(--weight);color:var(--alerts-color,var(--fg));line-height:1.25}
+.alert{--shadow:var(--alerts-outline,transparent);display:flex;align-items:center;gap:.6em;width:var(--alert-width,100%);height:var(--alert-height,100%);
+  box-sizing:border-box;padding:.3em .7em;border-radius:.3em;background:var(--alert-back,#14181fd9);justify-self:center;align-self:center;
+  text-shadow:-1px -1px 0 var(--shadow),1px -1px 0 var(--shadow),-1px 1px 0 var(--shadow),1px 1px 0 var(--shadow)}
+.alert[data-align=left]{justify-self:start}.alert[data-align=right]{justify-self:end}
+.alert[data-valign=top]{align-self:start}.alert[data-valign=bottom]{align-self:end}
+.alert-media{flex:none;width:var(--alert-media,3.4em);height:var(--alert-media,3.4em)}
+.alert-media>img{display:block;width:100%;height:100%;max-width:none;object-fit:contain;opacity:1;filter:none}
+.alert-media>.grave-sprite{filter:var(--sprite-shadow,)}
+.alert[data-gray=true] .alert-media>img{filter:grayscale(1) var(--sprite-shadow,)}
+.alert-text{display:flex;flex-direction:column;min-width:0;max-width:100%}
 .alert-text>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .alert-title{color:var(--alert,#5de09a);font-size:.8em}
 .alert-detail{font-size:.75em;opacity:.85}
-@keyframes alert-in{from{opacity:0;transform:translateX(-1em)}}
-@media(prefers-reduced-motion:reduce){.alert{animation:none}}
+/* Big Pokémon: the picture first and the text below, above or over it. */
+.alert[data-style=big]{flex-direction:column;justify-content:center;gap:0;text-align:center;position:relative}
+.alert[data-style=big][data-text=above]{flex-direction:column-reverse}
+.alert[data-style=big][data-text=over] .alert-text{position:absolute;left:.7em;right:.7em;bottom:.4em;max-width:none}
+.alert[data-style=big] .alert-title{font-size:1.5em}
+
+/* Every end state is the resting one: without animations the alert is just there. */
+.alert[data-enter=slide]{animation:alert-slide var(--alert-speed,.35s) ease-out backwards}
+.alert[data-enter=fade]{animation:alert-fade var(--alert-speed,.35s) ease-out backwards}
+.alert[data-enter=zoom]{animation:alert-zoom var(--alert-speed,.35s) ease-out backwards}
+.alert[data-enter=drop]{animation:alert-drop var(--alert-speed,.35s) cubic-bezier(.3,1.4,.6,1) backwards}
+.alert[data-exit=fade]{animation:alert-vanish var(--alert-speed,.35s) ease-in forwards}
+.alert[data-exit=slide]{animation:alert-leave var(--alert-speed,.35s) ease-in forwards}
+.alert[data-exit=zoom]{animation:alert-shrink var(--alert-speed,.35s) ease-in forwards}
+.alert[data-effect=gray] .alert-media{animation:alert-gray var(--alert-effect,1.2s) ease-in-out var(--alert-speed,.35s) both}
+.alert[data-effect=shake] .alert-media{animation:alert-shake var(--alert-effect,1.2s) linear var(--alert-speed,.35s)}
+.alert[data-effect=pulse] .alert-media{animation:alert-pulse var(--alert-effect,1.2s) ease-in-out var(--alert-speed,.35s) infinite}
+.alert[data-effect=flash] .alert-media{animation:alert-flash var(--alert-effect,1.2s) ease-out var(--alert-speed,.35s)}
+.alert[data-effect=fall] .alert-media{animation:alert-fall var(--alert-effect,1.2s) ease-in var(--alert-speed,.35s) both}
+@keyframes alert-slide{from{opacity:0;transform:translateX(-1em)}}
+@keyframes alert-fade{from{opacity:0}}
+@keyframes alert-zoom{from{opacity:0;transform:scale(.4)}}
+@keyframes alert-drop{from{opacity:0;transform:translateY(-60%)}}
+@keyframes alert-vanish{to{opacity:0}}
+@keyframes alert-leave{to{opacity:0;transform:translateX(1em)}}
+@keyframes alert-shrink{to{opacity:0;transform:scale(.4)}}
+@keyframes alert-gray{from{filter:grayscale(0)}to{filter:grayscale(1)}}
+@keyframes alert-shake{0%,100%{transform:none}10%,50%,90%{transform:translateX(-5%)}30%,70%{transform:translateX(5%)}}
+@keyframes alert-pulse{50%{transform:scale(1.08)}}
+@keyframes alert-flash{0%{filter:brightness(4)}}
+@keyframes alert-fall{70%{opacity:1}to{opacity:.35;transform:translateY(12%) rotate(85deg)}}
+@media(prefers-reduced-motion:reduce){.alert:is([data-enter=slide],[data-enter=zoom],[data-enter=drop]):not([data-exit]),
+  .alert:is([data-effect=shake],[data-effect=pulse],[data-effect=flash],[data-effect=fall]) .alert-media{animation:none}}

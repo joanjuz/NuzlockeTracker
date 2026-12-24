@@ -74,7 +74,23 @@ La pestaña **OBS** tiene guardado automático y una vista previa de la fuente r
 
 ## Avisos
 
-La capa `layer=alerts` muestra una tarjeta al capturar un Pokémon, perderlo o cambiar de etapa, de una en una y durante los segundos que elijas (6 por defecto). Entre avisos queda vacía y transparente. En el editor puedes apagar cada tipo y cambiar el tamaño.
+La capa `layer=alerts` muestra un aviso al capturar un Pokémon, perderlo o cambiar de etapa, de uno en uno y durante los segundos que elijas (6 por defecto). Entre avisos queda vacía y transparente.
+
+En el editor, elige qué aviso quieres personalizar (captura, muerte o cambio de etapa). Cada uno tiene sus ajustes:
+
+- **Formato:** tarjeta o Pokémon en grande, con el texto debajo, encima o sobre la imagen.
+- **Imagen:** el Pokémon, una imagen tuya (PNG, GIF o WebP), el Pokémon con tu imagen de fondo, o ninguna.
+- **Textos:** título y dos líneas. Puedes usar `{mote}`, `{especie}`, `{nivel}`, `{ruta}`, `{nombre}` y `{detalle}`; en las etapas, `{etapa}` y `{limite}`.
+- **Animaciones:** entrada, salida y efecto de la imagen, con su velocidad. En Muerte, «Usar el ejemplo «Muerto»» pone el Pokémon en grande y lo pasa de color a blanco y negro.
+- **Aspecto:** color del título, fondo y su opacidad (0 lo quita), posición y duración.
+- **Sonido:** un MP3, OGG o WAV de hasta 4 MB, con su volumen.
+
+La fuente, el color del texto y el contorno son comunes a los tres. «Probar aviso» lo muestra una vez en la vista previa y en las fuentes abiertas en OBS, sin tocar la partida.
+
+- Al cambiar el formato o el tamaño, las medidas de la fuente cambian: ajusta el ancho y el alto en OBS a los que indica el editor.
+- El sonido sale por el audio del escritorio. Para tenerlo en el mezclador, activa «Controlar audio mediante OBS» en la fuente de navegador. Si tienes la fuente repetida, sonará en cada una.
+- Los perfiles de estilo guardan los ajustes; la imagen y el sonido de cada aviso son comunes a todos los perfiles.
+- Con las animaciones de Windows desactivadas solo se ven los fundidos y el paso a blanco y negro.
 
 - Es una fuente independiente: no aparece en la composición ni en las demás.
 - Solo avisa de lo que ocurre con la fuente abierta. Al abrir OBS o conectar una partida empezada no repite lo anterior.

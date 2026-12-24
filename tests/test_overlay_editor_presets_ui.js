@@ -204,10 +204,41 @@ function markup_controls_and_csp(){
   assert.doesNotMatch(source,/innerHTML/);
 }
 
+async function alerts_are_edited_one_kind_at_a_time(){
+  const defaults={order:['sprites','names','hp'],alert_death_title:'Ha caído',alert_death_image:'pokemon',sprite_set:''};
+  const h=harness({fetchImpl:async(url,options)=>{
+    if(url==='/api/session')return ok({token:'t'});
+    if(url==='/api/overlay/fonts')return ok([]);
+    if(url==='/api/overlay/share')return ok({enabled:false});
+    if(url==='/api/overlay/presets')return ok({presets:[]});
+    if(url==='/api/overlay/settings'&&options?.method==='POST')return ok(JSON.parse(options.body));
+    return ok(defaults);
+  }});
+  for(let i=0;i<20;i++)await flush();
+  h.$('alert-kind').value='death';h.$('alert-kind').onchange();
+  assert.deepEqual(['capture','death','stage'].map(kind=>h.$('alert-'+kind).hidden),[true,false,true]);
+  assert.match(h.$('preview-frame').src,/layer=alerts&sample=1&kind=death/);
+  await h.$('alert-death-example').onclick();for(let i=0;i<5;i++)await flush();
+  let saved=h.posts.filter(p=>p.url==='/api/overlay/settings').at(-1).body;
+  assert.equal(saved.alert_death_title,'Muerto');assert.equal(saved.alert_death_effect,'gray');
+  assert.equal(saved.alert_death_effect_ms,1800);assert.equal(saved.alert_death_bg_opacity,0);
+  const file=name=>({name,size:3,arrayBuffer:async()=>new Uint8Array([1,2,3]).buffer});
+  h.$('alert-death-sound-upload').files=[file('grito.ogg')];await h.$('alert-death-sound-upload').onchange();
+  assert.deepEqual(h.posts.find(p=>p.url==='/api/overlay/alert-media').body,{kind:'death',part:'sound',data:'AQID'});
+  assert.equal(h.posts.filter(p=>p.url==='/api/overlay/settings').at(-1).body.alert_death_sound,true);
+  h.$('alert-death-image-upload').files=[file('foto.png')];await h.$('alert-death-image-upload').onchange();
+  assert.equal(h.$('alert_death_image').value,'custom');
+  await h.$('alert-death-image-remove').onclick();assert.equal(h.$('alert_death_image').value,'pokemon');
+  const count=h.posts.length;
+  h.$('alert-death-sound-upload').files=[file('virus.exe')];await h.$('alert-death-sound-upload').onchange();
+  assert.equal(h.posts.length,count);assert.match(h.$('alert-status').textContent,/MP3/);
+  await h.$('alert-test').onclick();assert.deepEqual(h.posts.at(-1),{url:'/api/overlay/alert-test',body:{kind:'death'}});
+}
+
 (async()=>{
   for(const test of [new_sources_and_dimensions_are_listed,pinned_links_carry_the_preset_name,preview_follows_layer_and_slot,
     presets_save_apply_and_delete,export_prefers_native_dialog_of_the_parent_window,import_posts_bundle_and_refreshes_editor,
-    slot_frame_upload_uses_kind_slot,markup_controls_and_csp]){
+    slot_frame_upload_uses_kind_slot,alerts_are_edited_one_kind_at_a_time,markup_controls_and_csp]){
     await test();console.log('PASS',test.name);
   }
 })().catch(error=>{console.error(error);process.exit(1);});

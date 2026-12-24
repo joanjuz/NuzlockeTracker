@@ -15,6 +15,29 @@ from .. import custom_sprites
 
 PALETTE = {'high': '#5de09a', 'medium': '#f2c15c', 'low': '#ef5967'}
 
+# OBS alerts: every kind has its own look. Texts accept {nombre}, {mote}, {especie},
+# {nivel}, {ruta}, {detalle}, {etapa} and {limite}; the source fills them in.
+ALERT_KINDS = ('capture', 'death', 'stage')
+_ALERT_STYLE: dict[str, Any] = {
+    'style': 'card', 'image': 'pokemon', 'sprite_scale': 100, 'text_pos': 'below',
+    'align': 'center', 'valign': 'center', 'enter': 'slide', 'effect': 'none', 'exit': 'none',
+    'speed': 350, 'effect_ms': 1200, 'seconds': 0,
+    'title': '', 'line1': '{nombre}', 'line2': '{detalle}',
+    'color': '#5de09a', 'bg': '#14181f', 'bg_opacity': 85, 'gray': False,
+    'sound': False, 'volume': 80,
+}
+_ALERT_OWN: dict[str, dict[str, Any]] = {
+    'capture': {'title': '¡Nueva captura!'},
+    'death': {'title': 'Ha caído', 'color': '#ef5967', 'gray': True},
+    'stage': {'title': 'Nueva etapa', 'color': '#f2c15c', 'image': 'none',
+              'line1': '{etapa}', 'line2': 'Límite de nivel {limite}'},
+}
+
+
+def _alert_keys(*names: str) -> list[str]:
+    return [f'alert_{kind}_{name}' for kind in ALERT_KINDS for name in names]
+
+
 DEFAULT: dict[str, Any] = {
     'order': ['sprites', 'names', 'hp'],
     'direction': 'row', 'gap': 16, 'slot_width': 142, 'sprite_size': 94,
@@ -53,7 +76,10 @@ DEFAULT: dict[str, Any] = {
     'stats_show_missed': True, 'stats_direction': 'row', 'stats_size': 20,
     # Avisos de capturas, muertes y etapas (fuente aparte).
     'alerts_show_captures': True, 'alerts_show_deaths': True, 'alerts_show_stages': True,
-    'alerts_seconds': 6, 'alerts_size': 24,
+    'alerts_seconds': 6, 'alerts_size': 24, 'alerts_text_color': '#ffffff', 'alerts_font_file': '',
+    'alerts_outline': False, 'alerts_outline_color': '#151515',
+    **{f'alert_{kind}_{name}': value for kind in ALERT_KINDS
+       for name, value in {**_ALERT_STYLE, **_ALERT_OWN[kind]}.items()},
 }
 ALLOWED = set(DEFAULT)
 VALID_FONTS = ('ttf', 'otf', 'woff', 'woff2')
@@ -73,6 +99,16 @@ CHOICES: dict[str, tuple[tuple[Any, ...], str]] = {
     'death_style': (('gray', 'tombstone', 'hide'), 'Estilo de muerte desconocido'),
     'death_animation': (('none', 'fade', 'shake'), 'Animación de muerte desconocida'),
     'stats_direction': (('row', 'column'), 'Dirección de estadísticas desconocida'),
+    **{key: (allowed, message) for name, allowed, message in (
+        ('style', ('card', 'big'), 'Formato de aviso desconocido'),
+        ('image', ('pokemon', 'custom', 'behind', 'none'), 'Imagen de aviso desconocida'),
+        ('text_pos', ('below', 'above', 'over'), 'Posición del texto desconocida'),
+        ('align', ('left', 'center', 'right'), 'Posición horizontal desconocida'),
+        ('valign', ('top', 'center', 'bottom'), 'Posición vertical desconocida'),
+        ('enter', ('none', 'slide', 'fade', 'zoom', 'drop'), 'Animación de entrada desconocida'),
+        ('effect', ('none', 'gray', 'shake', 'pulse', 'flash', 'fall'), 'Efecto de aviso desconocido'),
+        ('exit', ('none', 'fade', 'slide', 'zoom'), 'Animación de salida desconocida'),
+    ) for key in _alert_keys(name)},
 }
 BOOLEANS = frozenset(name for name, value in DEFAULT.items() if type(value) is bool)
 RANGES: dict[str, tuple[int, int]] = {
@@ -91,10 +127,18 @@ RANGES: dict[str, tuple[int, int]] = {
     'graveyard_max': (1, 60), 'graveyard_columns': (1, 12), 'graveyard_sprite_size': (24, 256),
     'info_size': (8, 60), 'stats_size': (10, 80),
     'alerts_seconds': (2, 15), 'alerts_size': (12, 80),
+    **{key: limits for name, limits in {
+        'sprite_scale': (25, 300), 'speed': (100, 2000), 'effect_ms': (200, 5000),
+        'seconds': (0, 15), 'bg_opacity': (0, 100), 'volume': (0, 100),
+    }.items() for key in _alert_keys(name)},
 }
 COLORS = frozenset({'name_color', 'name_outline', 'hp_background', 'hp_border', 'hp_good', 'hp_mid',
-                    'hp_low', 'hp_text_color', 'item_color', 'frame_color'})
+                    'hp_low', 'hp_text_color', 'item_color', 'frame_color',
+                    'alerts_text_color', 'alerts_outline_color', *_alert_keys('color', 'bg')})
+TEXTS = frozenset(_alert_keys('title', 'line1', 'line2'))
+MAX_TEXT = 80
 HEX = re.compile(r'#[0-9a-fA-F]{6}')
+FONT_KEYS = frozenset({'font_file', 'alerts_font_file'})
 FONT_FILE = re.compile(r'[a-zA-Z0-9_-]{1,70}\.(?:ttf|otf|woff2?)')
 
 
@@ -115,7 +159,10 @@ def _check(name: str, value: Any) -> None:
     elif name == 'sprite_set':
         if not isinstance(value, str) or (value and not custom_sprites.valid_set_name(value)):
             raise ValueError('Conjunto de sprites inválido')
-    elif name == 'font_file':
+    elif name in TEXTS:
+        if not isinstance(value, str) or len(value) > MAX_TEXT or not value.isprintable():
+            raise ValueError(f'Texto de aviso inválido: hasta {MAX_TEXT} caracteres en una línea')
+    elif name in FONT_KEYS:
         if not isinstance(value, str) or (value and not FONT_FILE.fullmatch(value)):
             raise ValueError('Fuente personalizada inválida')
     else:
@@ -125,7 +172,7 @@ def _check(name: str, value: Any) -> None:
 
 
 # Every key must have exactly one rule (checked by tests/test_overlay_presets.py).
-RULED = {'order', 'sprite_set', 'font_file'} | set(CHOICES) | BOOLEANS | set(RANGES) | COLORS
+RULED = {'order', 'sprite_set'} | FONT_KEYS | TEXTS | set(CHOICES) | BOOLEANS | set(RANGES) | COLORS
 
 
 def validated_settings(candidate: Any) -> dict[str, Any]:
@@ -135,6 +182,9 @@ def validated_settings(candidate: Any) -> dict[str, Any]:
     # Old profiles used the composition gap for the graveyard too.
     if 'graveyard_gap' not in candidate:
         out['graveyard_gap'] = candidate.get('gap', DEFAULT['gap'])
+    # Alerts used the nickname colour before having their own.
+    if 'alerts_text_color' not in candidate:
+        out['alerts_text_color'] = candidate.get('name_color', DEFAULT['name_color'])
     for name, value in candidate.items():
         _check(name, value)
         out[name] = value

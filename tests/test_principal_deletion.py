@@ -11,7 +11,7 @@ from tracker.run_profiles import RunProfileStore, acquire_run_lock
 PRINCIPAL_FILES = ['state.json', 'state-progress.json', 'state-progress.json.bak',
                    'state-ultra-sun-progress.json', 'session-profile.json', 'obs-overlay.json',
                    'pk3ds-templates.json', 'companion-credentials.json', 'companion-cache.json']
-PRINCIPAL_DIRS = ['obs-fonts', 'obs-hp-images', 'diagnosticos']
+PRINCIPAL_DIRS = ['obs-fonts', 'obs-hp-images', 'obs-alerts', 'diagnosticos']
 
 
 class PrincipalDeletionTests(unittest.TestCase):

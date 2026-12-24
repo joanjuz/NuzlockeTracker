@@ -1,3 +1,8 @@
+# Sin publicar
+
+- Avisos de OBS personalizables por separado para captura, muerte y cambio de etapa: tarjeta o Pokémon en grande, animaciones de entrada, salida y efecto (por ejemplo, de color a blanco y negro), textos, colores, fondo, posición y duración propios.
+- Imagen y sonido propios en cada aviso, y botón «Probar aviso» que lo muestra en la vista previa y en OBS. Se guardan en la exportación de OBS. [Cómo usarlos](OBS_OVERLAYS.md#avisos).
+
 # 1.8.0 — Copias de seguridad, avisos en OBS y resumen de la aventura
 
 - Copias de seguridad automáticas de cada partida, con restauración y recuperación de partidas eliminadas.

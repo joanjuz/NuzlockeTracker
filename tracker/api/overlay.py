@@ -37,7 +37,7 @@ IMAGE_LIMIT = 10850000   # sprite, barra de PS e icono del contador
 PRESET_LIMIT = 1024
 BUNDLE_LIMIT = 48_000_000  # configuración exportada: ajustes + PNG + fuentes
 FONT_LIMIT = 4300000
-SETTINGS_LIMIT = 8192
+SETTINGS_LIMIT = 24576
 SHARE_LIMIT = 256
 
 FONT_TYPES = {'ttf': 'font/ttf', 'otf': 'font/otf', 'woff': 'font/woff', 'woff2': 'font/woff2'}
@@ -167,6 +167,11 @@ def graveyard_image(req, match):
     req.reply(200, raw, MEDIA_TYPES.get(kind, 'image/png'))
 
 
+def alert_media(req, match):
+    found = req.ctx.overlay.alert_file(match[1], match[2])
+    req.reply(200, *found) if found else req.reply(404, {})
+
+
 def pokemon_media(req, match):
     valid = re.fullmatch(r'([1-6])\.(gif|png|webp)', match[1])
     if not valid:
@@ -220,6 +225,7 @@ ROUTES_GET = [
     exact('/overlay/death-image', death_image, remote=True, needs_overlay=True),
     exact('/overlay/slot-frame.png', slot_frame, remote=True, needs_overlay=True),
     route(r'/overlay/graveyard/([0-9a-f]{12})', graveyard_image, remote=True, needs_overlay=True),
+    route(r'/overlay/alert-media/(capture|death|stage)/(image|sound)', alert_media, remote=True, needs_overlay=True),
     # Nuevas rutas GET de overlay aquí (ver docstring del módulo).
     *file_routes(OVERLAY_FILES, remote=REMOTE_OVERLAY_FILES, needs_overlay=True),
 ]
@@ -251,5 +257,10 @@ ROUTES_POST = [
     exact('/api/overlay/counter-icon', overlay_import(
         IMAGE_LIMIT, lambda overlay, obj: overlay.import_counter_icon(obj.get('data'))),
         needs_overlay=True),
+    exact('/api/overlay/alert-media', overlay_import(
+        IMAGE_LIMIT, lambda overlay, obj: overlay.set_alert_media(obj.get('kind'), obj.get('part'), obj.get('data'))),
+        needs_overlay=True),
+    exact('/api/overlay/alert-test', overlay_import(
+        PRESET_LIMIT, lambda overlay, obj: overlay.test_alert(obj.get('kind'))), needs_overlay=True),
     # Nuevas rutas POST de overlay aquí (ver docstring del módulo).
 ]
