@@ -1,4 +1,4 @@
-# Sin publicar
+# 1.9.0 — Pestaña Combate, avisos de OBS a tu gusto y etapa automática
 
 - Pestaña «Combate»: tu Pokémon y el del rival, con los movimientos que cada uno va usando, su eficacia y los demás Pokémon del rival que ya has visto. Juegos de DS; en 3DS y Switch está en pruebas. [Cómo funciona](COMBATE.md).
 - La pestaña recuerda lo que enseñó cada rival y lo muestra si vuelves a encontrarlo. [Detalles](COMBATE.md#combates-anteriores).
@@ -10,6 +10,8 @@
 - Ficha del Pokémon: movimientos que aprende hasta su nivel actual, con los que ya tiene marcados. En los juegos de DS salen de tu `.nds` si lo has importado.
 - La etapa de Progreso cambia sola cuando dos o más Pokémon del equipo superan su límite de nivel, con opción de deshacer. Está activado de forma predeterminada. [Cómo funciona](LIMITES_NIVEL.md#cambio-automático-de-etapa).
 - Editor de OBS repartido en pestañas, con la vista previa siempre encima. Los enlaces y los ajustes guardados no cambian.
+
+[Notas completas de v1.9.0](releases/v1.9.0.md).
 
 # 1.8.0 — Copias de seguridad, avisos en OBS y resumen de la aventura
 

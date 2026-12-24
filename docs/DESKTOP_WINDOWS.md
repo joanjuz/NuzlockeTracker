@@ -1,4 +1,4 @@
-PROGRESSIVE TRACKER v1.8.0 - APLICACION PORTABLE PARA WINDOWS
+PROGRESSIVE TRACKER v1.9.0 - APLICACION PORTABLE PARA WINDOWS
 
 INICIAR
 1. Descarga PokemonTracker-Windows-x64.zip desde el release oficial:
@@ -44,6 +44,13 @@ PERFILES, PARTIDAS Y SOUL LINK
   dos veces.
 - Opcional: en accesos directos avanzados se admite --profile principal
   o --profile segundo-jugador, pero estos nombres no se muestran en pantalla.
+
+NOVEDADES DE v1.9.0
+- Pestana Combate con los movimientos de cada Pokemon y recuerdo de rivales.
+  En pruebas en los juegos de 3DS y Switch.
+- PS en vivo durante el combate en la cuarta generacion.
+- Avisos de OBS personalizables, fuente Combate y editor en pestanas.
+- Movimientos por nivel en la ficha y cambio automatico de etapa.
 
 NOVEDADES DE v1.8.0
 - Copias automaticas de cada partida, con restauracion.
