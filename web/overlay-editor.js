@@ -1,5 +1,8 @@
 'use strict';
 (() => {
+  const ALERT_KINDS=['capture','death','stage'];
+  const alertFields=(...names)=>ALERT_KINDS.flatMap(kind=>names.map(name=>'alert_'+kind+'_'+name));
+  const ALERT_NUMBERS=alertFields('sprite_scale','speed','effect_ms','seconds','bg_opacity','volume'),ALERT_CHECKS=alertFields('gray','sound');
   const $=id=>document.getElementById(id), fields=[
     'frame_enabled','frame_color','frame_width','frame_radius',
     'frame_names_height','frame_items_height','frame_info_height','graveyard_layout','graveyard_gap',
@@ -17,15 +20,17 @@
     'info_in_composition','info_size','info_show_level','info_show_types','info_show_shiny','info_show_gender',
     'stats_show_captures','stats_show_deaths','stats_show_alive','stats_show_missed','stats_direction','stats_size',
     'alerts_show_captures','alerts_show_deaths','alerts_show_stages','alerts_seconds','alerts_size',
+    'alerts_text_color','alerts_font_file','alerts_outline','alerts_outline_color',...ALERT_NUMBERS,...ALERT_CHECKS,
+    ...alertFields('style','image','text_pos','align','valign','enter','effect','exit','title','line1','line2','color','bg'),
   ];
   const numberFields=new Set(['frame_width','frame_radius','frame_names_height','frame_items_height','frame_info_height','graveyard_gap','gap','slot_width','sprite_size','name_size','name_weight','hp_height',
     'hp_radius','hp_border_width','hp_low_threshold','hp_mid_threshold','hp_text_size',
     'render_scale','sprite_padding','hp_animation_ms','counter_total','counter_icon_size','item_size','item_icon_size',
-    'graveyard_max','graveyard_columns','graveyard_sprite_size','info_size','stats_size','alerts_seconds','alerts_size']);
+    'graveyard_max','graveyard_columns','graveyard_sprite_size','info_size','stats_size','alerts_seconds','alerts_size',...ALERT_NUMBERS]);
   const checkFields=new Set(['frame_enabled','hp_reverse','hp_glow','show_empty','hp_custom_fill','hp_custom_frame','sprite_shadow','counter_in_composition','counter_custom_icon','items_in_composition',
     'graveyard_title','graveyard_show_name','graveyard_show_species','graveyard_show_level','graveyard_show_route',
     'slot_frame','info_in_composition','info_show_level','info_show_types','info_show_shiny','info_show_gender',
-    'stats_show_captures','stats_show_deaths','stats_show_alive','stats_show_missed','alerts_show_captures','alerts_show_deaths','alerts_show_stages']);
+    'stats_show_captures','stats_show_deaths','stats_show_alive','stats_show_missed','alerts_show_captures','alerts_show_deaths','alerts_show_stages','alerts_outline',...ALERT_CHECKS]);
   // OBS sources drawn once for the whole team: a slot number does not apply.
   const SINGLE_LAYERS=new Set(['counter','graveyard','stats','alerts']);
   const LINKS=[['Composición','all'],['Sprites','sprites'],['Motes','names'],['Vida','hp'],['Objetos','items'],
@@ -86,7 +91,7 @@
   // saved settings by itself, so only its URL and its box size are managed here.
   function previewUrl(){
     const layer=$('preview-layer').value,slot=$('slot').value;
-    return '/overlay?layer='+encodeURIComponent(layer)+(slot&&!SINGLE_LAYERS.has(layer)?'&slot='+slot:'')+(layer==='alerts'?'&sample=1':'')+($('preview-bounds').checked?'&bounds=1':'');
+    return '/overlay?layer='+encodeURIComponent(layer)+(slot&&!SINGLE_LAYERS.has(layer)?'&slot='+slot:'')+(layer==='alerts'?'&sample=1&kind='+encodeURIComponent($('alert-kind').value):'')+($('preview-bounds').checked?'&bounds=1':'');
   }
   function updatePreview(width,height){
     const frame=$('preview-frame'),stage=$('preview-stage');
@@ -340,6 +345,57 @@
     finally{control.value=''}
   };
 
+  // --- Alerts: one kind is edited (and previewed) at a time ------------------
+  const alertSay=(text,problem=false)=>{say(text,problem);$('alert-status').textContent=text;$('alert-status').dataset.error=String(problem);};
+  function showAlertPreview(){$('preview-layer').value='alerts';sourceDimensions();}
+  $('alert-kind').onchange=()=>{
+    for(const kind of ALERT_KINDS)$('alert-'+kind).hidden=kind!==$('alert-kind').value;
+    showAlertPreview();scheduleHeight();
+  };
+  $('alert-test').onclick=async()=>{
+    try{
+      if(await flushEdits()===null)throw new Error('no se pudo guardar el último cambio');
+      showAlertPreview();
+      await post('/api/overlay/alert-test',{kind:$('alert-kind').value});
+      alertSay('Mostrando el aviso de prueba.');
+    }catch(error){alertSay('Aviso: '+error.message,true)}
+  };
+  // Starting point asked for most often; every value stays editable.
+  $('alert-death-example').onclick=()=>{
+    const example={style:'big',image:'pokemon',effect:'gray',enter:'zoom',exit:'fade',speed:500,effect_ms:1800,bg_opacity:0,title:'Muerto',line1:'{mote}',line2:'{detalle}',text_pos:'below'};
+    for(const [name,value] of Object.entries(example))$('alert_death_'+name).value=String(value);
+    $('alerts_outline').checked=true;
+    showAlertPreview();save($('alert_death_style'));
+  };
+  const ALERT_MEDIA={image:['Imagen',8_000_000,['png','gif','webp']],sound:['Sonido',4_000_000,['mp3','ogg','wav']]};
+  for(const kind of ALERT_KINDS)for(const part of ['image','sound']){
+    const [noun,limit,types]=ALERT_MEDIA[part],upload=$('alert-'+kind+'-'+part+'-upload');
+    // The choice that uses the file follows it, so loading one is enough.
+    const use=on=>{
+      const control=$('alert_'+kind+'_'+part);
+      if(part==='sound')control.checked=on;
+      else if(on&&!['custom','behind'].includes(control.value))control.value='custom';
+      else if(!on&&control.value!=='none')control.value=kind==='stage'?'none':'pokemon';
+      return save(control);
+    };
+    upload.onchange=async()=>{
+      const file=upload.files?.[0];if(!file)return;
+      try{
+        if(file.size>limit)throw new Error('el archivo supera los '+limit/1_000_000+' MB');
+        if(!types.includes((file.name.split('.').pop()||'').toLowerCase()))throw new Error('usa '+types.join(', ').toUpperCase());
+        await post('/api/overlay/alert-media',{kind,part,data:await encodeFile(file)});
+        if(await use(true))alertSay(noun+' cargada'.replace(/a$/,part==='sound'?'o':'a')+': '+file.name);
+      }catch(error){alertSay(noun+': '+error.message,true)}
+      finally{upload.value=''}
+    };
+    $('alert-'+kind+'-'+part+'-remove').onclick=async()=>{
+      try{
+        await post('/api/overlay/alert-media',{kind,part,data:null});
+        if(await use(false))alertSay(part==='sound'?'Sonido quitado.':'Imagen quitada.');
+      }catch(error){alertSay(noun+': '+error.message,true)}
+    };
+  }
+
   // --- Preview -------------------------------------------------------------
   $('preview-layer').onchange=sourceDimensions;
   $('preview-bounds').onchange=sourceDimensions;
@@ -544,9 +600,11 @@
     $('upload').value='';
   };
   function populateFonts(fonts){
-    const input=$('font_file'),prior=input.value;input.replaceChildren(new Option('Usar fuente del sistema',''));
-    for(const name of fonts)input.add(new Option(name,name));
-    if(fonts.includes(prior))input.value=prior;
+    for(const [id,none] of [['font_file','Usar fuente del sistema'],['alerts_font_file','La misma que los motes']]){
+      const input=$(id),prior=input.value;input.replaceChildren(new Option(none,''));
+      for(const name of fonts)input.add(new Option(name,name));
+      if(fonts.includes(prior))input.value=prior;
+    }
   }
   async function init(){
     setupLinks();

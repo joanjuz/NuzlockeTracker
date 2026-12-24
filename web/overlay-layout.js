@@ -29,9 +29,18 @@ const OverlayLayout = (() => {
     const statWidth=Math.ceil((c.stats_size||20)*12);
     result.stats={width:c.stats_direction==='column'?statWidth:Math.max(1,shown)*statWidth+Math.max(0,shown-1)*(c.stats_size||20)*.7,
       height:c.stats_direction==='column'?Math.max(1,shown)*line(c.stats_size||20):line(c.stats_size||20)+4};
-    // Room for the sprite and three lines: title, name and place.
+    // Each alert reserves its picture and three lines; the source fits the largest one.
     const alertSize=c.alerts_size||24;
-    result.alerts={width:alertSize*22,height:Math.ceil(alertSize*4.6)};
+    result.alertBoxes={};
+    for(const kind of ['capture','death','stage']){
+      const get=(name,other)=>c['alert_'+kind+'_'+name]??other;
+      const scale=get('sprite_scale',100)/100,picture=get('image','pokemon')!=='none',big=get('style','card')==='big';
+      const media=picture?(big?10:3.4)*scale:0;
+      const height=big?(get('text_pos','below')==='over'?Math.max(media,4.4):media+4.4)+.6:Math.max(4.6,media+.6);
+      result.alertBoxes[kind]={width:Math.ceil(alertSize*Math.max(22,big?media+1.4:media+14)),height:Math.ceil(alertSize*height),media:Math.round(alertSize*media)};
+    }
+    const alertBoxes=Object.values(result.alertBoxes);
+    result.alerts={width:Math.max(...alertBoxes.map(b=>b.width)),height:Math.max(...alertBoxes.map(b=>b.height))};
     const layers=['sprites','names','hp'];
     if(c.items_in_composition)layers.push('items');
     if(c.info_in_composition)layers.push('info');

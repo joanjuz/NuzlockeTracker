@@ -130,3 +130,12 @@ button:active:not(:disabled){transform:translateY(1px)}
 #preset-delete[data-confirm]{border-color:var(--status-error);color:var(--status-error)}
 .control-status:empty{display:none}
 .control-status{grid-column:1/-1}
+
+/* Alerts: one fieldset per kind, only the chosen one is visible. */
+.alert-picker{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:20px 0 0}
+.alert-picker label{flex:1 1 180px}
+.alert-kind{border:0;margin:14px 0 0;padding:0;min-width:0}
+.alert-kind[hidden]{display:none}
+.alert-kind legend{padding:0;margin-bottom:12px;font-size:14px;font-weight:700;color:var(--text)}
+.alert-kind h3{margin:8px 0 0}
+.alert-kind .controls>p{margin:0;font-size:12px}

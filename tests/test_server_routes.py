@@ -20,7 +20,9 @@ REMOTE_EXACT = {'/overlay', '/overlay.js', '/overlay.css', '/overlay-layout.js',
                 '/overlay/death-image', '/overlay/slot-frame.png'}
 REMOTE_PREFIXES = ('/overlay/media/pokemon_', '/overlay/item/', '/overlay/font/', '/overlay/hp-image/')
 # Added on purpose after the split: OBS graveyard sprites (read-only, by stable id).
-REMOTE_PATTERNS = {r'/overlay/graveyard/([0-9a-f]{12})'}
+REMOTE_PATTERNS = {r'/overlay/graveyard/([0-9a-f]{12})',
+                   # Own image and sound of the alerts source.
+                   r'/overlay/alert-media/(capture|death|stage)/(image|sound)'}
 
 
 class RouteTableTests(unittest.TestCase):
@@ -96,7 +98,7 @@ class RouteBehaviourTests(unittest.TestCase):
 
     def test_overlay_settings_size_limit(self):
         port = self.serve(overlay=self.overlay)
-        status, raw = self.call(port, 'POST', '/api/overlay/settings', ' ' * 8193, {'X-Tracker-Token': 'tok'})
+        status, raw = self.call(port, 'POST', '/api/overlay/settings', ' ' * 24577, {'X-Tracker-Token': 'tok'})
         self.assertEqual((status, json.loads(raw)['error']), (400, 'Solicitud de overlay demasiado grande'))
 
     def test_update_endpoint_is_local_only(self):

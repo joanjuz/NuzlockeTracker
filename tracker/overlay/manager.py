@@ -24,7 +24,7 @@ from .graveyard import GraveyardMixin, graveyard_records, run_stats
 from .presets import (BUNDLE_FORMAT, BUNDLE_SCHEMA, EXPORT_BUDGET, MAX_PRESETS, PresetStore, b64,
                       valid_preset_name)
 from .alerts import AlertsMixin, recent_events
-from .settings import DEFAULT, validated_settings
+from .settings import DEFAULT, FONT_KEYS, validated_settings
 
 
 class OverlayManager(AssetsMixin, GraveyardMixin, AlertsMixin):
@@ -35,6 +35,8 @@ class OverlayManager(AssetsMixin, GraveyardMixin, AlertsMixin):
         self.path = self.runtime / 'obs-overlay.json'
         self.fonts = self.runtime / 'obs-fonts'
         self.hp_images = self.runtime / 'obs-hp-images'
+        self.alert_media = self.runtime / 'obs-alerts'
+        self._alert_test: tuple[float, dict[str, Any]] | None = None
         self.custom_dir = Path(custom_dir) if custom_dir is not None else self.layout.parent / 'sprites_personalizados'
         self.presets = PresetStore(self.runtime / 'obs-presets.json')
         self.lock = threading.RLock()
@@ -59,8 +61,9 @@ class OverlayManager(AssetsMixin, GraveyardMixin, AlertsMixin):
     def _checked(self, data):
         """Validated settings whose referenced font and sprite set exist on disk."""
         clean = validated_settings(data)
-        if clean['font_file'] and clean['font_file'] not in self.available_fonts():
-            raise ValueError('Debes cargar primero esa fuente')
+        for key in FONT_KEYS:
+            if clean[key] and clean[key] not in self.available_fonts():
+                raise ValueError('Debes cargar primero esa fuente')
         if clean['sprite_set']:
             real = custom_sprites.canonical_set(self.custom_dir, clean['sprite_set'])
             if real is None:
@@ -91,6 +94,7 @@ class OverlayManager(AssetsMixin, GraveyardMixin, AlertsMixin):
         config['counter_icon_version'] = self.counter_icon_version()
         config['death_image_version'] = self.death_image_version()
         config['slot_frame_version'] = self.slot_frame_version()
+        config['alert_media_versions'] = self.alert_media_versions()
         return config
 
     # --- presets ------------------------------------------------------------------
@@ -118,11 +122,14 @@ class OverlayManager(AssetsMixin, GraveyardMixin, AlertsMixin):
         The font in use is included first; anything that does not fit is
         listed in 'omitted' so the editor can tell the user.
         """
-        images, fonts, omitted, used = {}, {}, [], 0
+        images, fonts, media, omitted, used = {}, {}, {}, [], 0
         in_use = self.get_settings().get('font_file')
         candidates = [('image', kind, self._png_bytes(kind)) for kind in ('fill', 'frame', 'counter', 'slot')]
         names = sorted(self.available_fonts(), key=lambda n: n != in_use)
         candidates += [('font', name, self.font_bytes(name)) for name in names]
+        for key in self.alert_media_versions():
+            found = self.alert_file(*key.split('_'))
+            candidates.append(('alert', key, found[0] if found else None))
         for group, name, raw in candidates:
             if raw is None:
                 continue
@@ -131,9 +138,10 @@ class OverlayManager(AssetsMixin, GraveyardMixin, AlertsMixin):
                 omitted.append(name)
                 continue
             used += len(encoded)
-            (images if group == 'image' else fonts)[name] = encoded
+            {'image': images, 'font': fonts, 'alert': media}[group][name] = encoded
         return {'format': BUNDLE_FORMAT, 'schema': BUNDLE_SCHEMA, 'settings': self.get_settings(),
-                'presets': self.presets.load(), 'images': images, 'fonts': fonts, 'omitted': omitted}
+                'presets': self.presets.load(), 'images': images, 'fonts': fonts,
+                'alert_media': media, 'omitted': omitted}
 
     def import_bundle(self, bundle):
         """Validate everything first, then write: a bad bundle changes nothing."""
@@ -143,7 +151,8 @@ class OverlayManager(AssetsMixin, GraveyardMixin, AlertsMixin):
         presets = bundle.get('presets') or {}
         images = bundle.get('images') or {}
         fonts = bundle.get('fonts') or {}
-        if not all(isinstance(x, dict) for x in (presets, images, fonts)):
+        media = bundle.get('alert_media') or {}
+        if not all(isinstance(x, dict) for x in (presets, images, fonts, media)):
             raise ValueError('Configuración de OBS dañada')
         if len(presets) > MAX_PRESETS:
             raise ValueError(f'La configuración trae más de {MAX_PRESETS} perfiles')
@@ -155,16 +164,22 @@ class OverlayManager(AssetsMixin, GraveyardMixin, AlertsMixin):
         # Phase 1: decode and validate EVERYTHING in memory.
         clean_fonts = {name: self._clean_font(name, data) for name, data in fonts.items()}
         clean_images = {kind: self._clean_png(kind, data) for kind, data in images.items()}
+        if set(media) - set(self.alert_media_versions()):
+            raise ValueError('Archivo de aviso desconocido')
+        clean_media = {key: self._clean_alert_media(*key.split('_'), data) for key, data in media.items()}
         # Phase 2: only now touch the disk.
         for name, raw in clean_fonts.items():
             self._write_font(name, raw)
         for kind, cleaned in clean_images.items():
             self._write_png(kind, *cleaned)
+        for key, (raw, ext) in clean_media.items():
+            self._write_alert_media(*key.split('_'), raw, ext)
         # A sprite set that does not exist on this computer falls back to the root.
         if settings['sprite_set'] and custom_sprites.canonical_set(self.custom_dir, settings['sprite_set']) is None:
             settings['sprite_set'] = ''
-        if settings['font_file'] and settings['font_file'] not in self.available_fonts():
-            settings['font_file'] = ''
+        for key in FONT_KEYS:
+            if settings[key] and settings[key] not in self.available_fonts():
+                settings[key] = ''
         self.presets.replace_all(clean_presets)
         return {'settings': self.set_settings(settings), 'presets': self.presets.names()}
 
@@ -272,5 +287,5 @@ class OverlayManager(AssetsMixin, GraveyardMixin, AlertsMixin):
                 'death_count': count, 'graveyard': graveyard,
                 # Fallen right now (revived ones excluded), unlike the cumulative counter.
                 'graveyard_total': len(deaths),
-                'events': alerts,
+                'events': alerts + self._test_alerts(),
                 'stats': run_stats(state['progress_summary'], result)}

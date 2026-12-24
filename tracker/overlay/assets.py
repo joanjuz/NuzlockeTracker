@@ -15,10 +15,13 @@ from PIL import Image, UnidentifiedImageError
 
 from .. import custom_sprites
 from ..layout_export import normalize_custom_sprite
-from .settings import font_is_valid
+from .settings import ALERT_KINDS, font_is_valid
 
 PNG_KINDS = ('fill', 'frame', 'counter', 'slot')
 FONT_NAME = re.compile(r'[a-zA-Z0-9_-]{1,70}\.(?:ttf|otf|woff2?)')
+ALERT_IMAGES = {'png': 'image/png', 'gif': 'image/gif', 'webp': 'image/webp'}
+ALERT_SOUNDS = {'mp3': 'audio/mpeg', 'ogg': 'audio/ogg', 'wav': 'audio/wav'}
+MAX_SOUND = 4_000_000
 DEATH_IMAGE_STEMS = ('lapida', 'tombstone', 'rip')
 WEB = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[2])) / 'web'
 BUILTIN_TOMBSTONE = WEB / 'tombstone.svg'
@@ -28,6 +31,7 @@ class AssetsMixin:
     runtime: Path
     fonts: Path
     hp_images: Path
+    alert_media: Path
     custom_dir: Path
 
     # --- fonts ---------------------------------------------------------------
@@ -179,6 +183,76 @@ class AssetsMixin:
             return str(found.stat().st_mtime_ns) if found is not None else 'builtin'
         except OSError:
             return 'builtin'
+
+    # --- own image and sound of each alert -----------------------------------------
+    @staticmethod
+    def _alert_types(kind, part) -> dict[str, str]:
+        if kind not in ALERT_KINDS or part not in ('image', 'sound'):
+            raise ValueError('Archivo de aviso desconocido')
+        return ALERT_IMAGES if part == 'image' else ALERT_SOUNDS
+
+    def _alert_file(self, kind, part) -> Path | None:
+        paths = (self.alert_media / f'{kind}-{part}.{ext}' for ext in self._alert_types(kind, part))
+        return next((p for p in paths if p.is_file()), None)
+
+    def alert_file(self, kind, part) -> tuple[bytes, str] | None:
+        try:
+            path = self._alert_file(kind, part)
+            return None if path is None else (path.read_bytes(), self._alert_types(kind, part)[path.suffix[1:]])
+        except OSError:
+            return None
+
+    def alert_media_versions(self) -> dict[str, str]:
+        versions = {}
+        for kind in ALERT_KINDS:
+            for part in ('image', 'sound'):
+                try:
+                    path = self._alert_file(kind, part)
+                    versions[f'{kind}_{part}'] = str(path.stat().st_mtime_ns) if path else ''
+                except OSError:
+                    versions[f'{kind}_{part}'] = ''
+        return versions
+
+    def _clean_alert_media(self, kind, part, data) -> tuple[bytes, str]:
+        """Validated (bytes, extension); the content decides the type, never the name."""
+        self._alert_types(kind, part)
+        if part == 'image':
+            raw = self._decode_upload(data)
+            ext = ('gif' if raw[:6] in (b'GIF87a', b'GIF89a')
+                   else 'webp' if raw[:4] == b'RIFF' and raw[8:12] == b'WEBP' else 'png')
+            if ext == 'png' and not raw.startswith(b'\x89PNG\r\n\x1a\n'):
+                raise ValueError('Usa una imagen PNG, GIF o WebP')
+            clean, media = normalize_custom_sprite(raw, '.' + ext)
+            return clean, 'png' if media == 'apng' else media
+        if not isinstance(data, str) or len(data) > MAX_SOUND * 4 // 3 + 4:
+            raise ValueError('Sonido demasiado grande (máximo 4 MB)')
+        try:
+            raw = base64.b64decode(data, validate=True)
+        except (ValueError, base64.binascii.Error) as exc:
+            raise ValueError('Sonido Base64 inválido') from exc
+        if raw[:4] == b'OggS':
+            return raw, 'ogg'
+        if raw[:4] == b'RIFF' and raw[8:12] == b'WAVE':
+            return raw, 'wav'
+        if raw[:3] == b'ID3' or len(raw) > 1 and raw[0] == 0xff and raw[1] & 0xe6 == 0xe2:
+            return raw, 'mp3'
+        raise ValueError('Usa un sonido MP3, OGG o WAV')
+
+    def _write_alert_media(self, kind, part, raw, ext) -> None:
+        target = self.alert_media / f'{kind}-{part}.{ext}'
+        custom_sprites.write_atomic(target, raw)
+        for other in self._alert_types(kind, part):
+            if other != ext:
+                (self.alert_media / f'{kind}-{part}.{other}').unlink(missing_ok=True)
+
+    def set_alert_media(self, kind, part, data):
+        """Import the own image or sound of an alert; ``None`` removes it."""
+        if data is None:
+            for ext in self._alert_types(kind, part):
+                (self.alert_media / f'{kind}-{part}.{ext}').unlink(missing_ok=True)
+        else:
+            self._write_alert_media(kind, part, *self._clean_alert_media(kind, part, data))
+        return {'versions': self.alert_media_versions()}
 
     # --- sprite sets and custom sprites ----------------------------------------
     def selected_sprite_set(self) -> str:
