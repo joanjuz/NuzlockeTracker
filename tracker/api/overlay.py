@@ -50,13 +50,14 @@ OVERLAY_FILES = {
     '/overlay/editor': ('web/overlay-editor.html', 'text/html; charset=utf-8'),
     '/overlay.js': ('web/overlay.js', 'text/javascript; charset=utf-8'),
     '/overlay-alerts.js': ('web/overlay-alerts.js', 'text/javascript; charset=utf-8'),
+    '/overlay-battle.js': ('web/overlay-battle.js', 'text/javascript; charset=utf-8'),
     '/overlay.css': ('web/overlay.css', 'text/css; charset=utf-8'),
     '/overlay-editor.js': ('web/overlay-editor.js', 'text/javascript; charset=utf-8'),
     '/overlay-editor.css': ('web/overlay-editor.css', 'text/css; charset=utf-8'),
 }
 OVERLAY_FILES.update({f'/editor/{name}.js': (f'web/editor/{name}.js', 'text/javascript; charset=utf-8')
                       for name in ('core', 'sources', 'images', 'alerts', 'presets', 'tabs')})
-REMOTE_OVERLAY_FILES = {'/overlay', '/overlay.js', '/overlay-alerts.js', '/overlay.css', '/overlay-layout.js'}
+REMOTE_OVERLAY_FILES = {'/overlay', '/overlay.js', '/overlay-alerts.js', '/overlay-battle.js', '/overlay.css', '/overlay-layout.js'}
 
 
 def _png_or_404(req, raw, kind='image/png'):

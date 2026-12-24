@@ -65,6 +65,7 @@ class PollingMixin:
     def _read_multigen(self)->None:
         """The reader validates every Pokémon; boxes are small enough for one pass."""
         party=self.reader.party()
+        if self.diagnostic is not None and getattr(self.reader,'battle_note',None):self.diagnostic['battle_moves']=self.reader.battle_note
         changes:dict[str,Any]={'party':[self.enrich(p) for p in party],'stale':False,'battle_hp':self.reader.in_battle,
             'battle':self.observe_battle(getattr(self.reader,'battle',None)),
             'connection':{'status':'connected','message':self._multigen_message()}}

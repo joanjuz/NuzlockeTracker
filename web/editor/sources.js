@@ -31,7 +31,7 @@ function sourceDimensions(){
 // saved settings by itself, so only its URL and its box size are managed here.
 function previewUrl(){
   const layer=$('preview-layer').value,slot=$('slot').value;
-  return '/overlay?layer='+encodeURIComponent(layer)+(slot&&!SINGLE_LAYERS.has(layer)?'&slot='+slot:'')+(layer==='alerts'?'&sample=1&kind='+encodeURIComponent($('alert-kind').value):'')+($('preview-bounds').checked?'&bounds=1':'');
+  return '/overlay?layer='+encodeURIComponent(layer)+(slot&&!SINGLE_LAYERS.has(layer)?'&slot='+slot:'')+(layer==='alerts'?'&sample=1&kind='+encodeURIComponent($('alert-kind').value):layer==='battle'?'&sample=1':'')+($('preview-bounds').checked?'&bounds=1':'');
 }
 const PREVIEW_HEIGHT=300;
 function updatePreview(width,height){

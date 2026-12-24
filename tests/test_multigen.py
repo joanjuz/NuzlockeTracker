@@ -30,11 +30,12 @@ def seal(plain, size, key, seed=None):
     return struct.pack('<IHH', key, 0, checksum) + crypt(shuffled, checksum if seed is None else seed)
 
 
-def ds(generation, species=25, pid=0x1234ABCD, hp=20, party=True):
+def ds(generation, species=25, pid=0x1234ABCD, hp=20, party=True, pp=()):
     data = bytearray(DS_STORED)
     struct.pack_into('<4H', data, 8, species, 0, 111, 222)
     data[0x15] = 9
     struct.pack_into('<4H', data, 0x28, 33, 45, 0, 0)
+    data[0x30:0x30 + len(pp)] = bytes(pp)
     struct.pack_into('<I', data, 0x38, sum(v << (5 * i) for i, v in enumerate((1, 2, 3, 4, 5, 6))))
     data[0x41] = 3
     if generation == 4:
@@ -56,13 +57,15 @@ def ds(generation, species=25, pid=0x1234ABCD, hp=20, party=True):
     return raw
 
 
-def pk8(species=816, constant=0xABCD1234, hp=20, egg=0):
+def pk8(species=816, constant=0xABCD1234, hp=20, egg=0, moves=((1, 0),)):
     data = bytearray(NX_STORED)
     struct.pack_into('<4H', data, 8, species, 0, 111, 222)
     struct.pack_into('<H', data, 0x14, 67)
     data[0x20] = 4
     data[0x58:0x62] = 'Ñandú'.encode('utf-16-le')
-    struct.pack_into('<4H', data, 0x72, 1, 0, 0, 0)
+    for i, (move, pp) in enumerate(moves):
+        struct.pack_into('<H', data, 0x72 + 2 * i, move)
+        data[0x7A + i] = pp
     struct.pack_into('<H', data, 0x8A, hp)
     data[0xDE] = 44
     struct.pack_into('<2H', data, 0x120, egg, 12)
@@ -198,7 +201,7 @@ class ReaderTests(unittest.TestCase):
                 RyujinxReader(GAMES['Pokémon Sword'], FakeProcess(0x9000000, memory))
 
 
-def unity(name='Brilliant Diamond', save_class=b'PlayerWork', battle=()):
+def unity(name='Brilliant Diamond', save_class=b'PlayerWork', battle=(), team=None):
     """The chain of objects of the save, mapped as Ryujinx does."""
     game, first = GAMES[name], UnityReader.FIRST_MODULE
     memory = bytearray(0x5400000)
@@ -234,7 +237,8 @@ def unity(name='Brilliant Diamond', save_class=b'PlayerWork', battle=()):
         at = thing(b'Byte[]', 0x20 + len(content))
         data(at + 0x20, content)
         return at
-    team = [pk8(393), pk8(133, 7)] + [bytes(NX_PARTY)] * 4
+    team = (team or [pk8(393), pk8(133, 7)]) + [bytes(NX_PARTY)] * 5
+    team = team[:6]
     members = []
     for mon in team:
         at = thing(b'PokemonParam', 0x30)
@@ -254,12 +258,20 @@ def unity(name='Brilliant Diamond', save_class=b'PlayerWork', battle=()):
     put(UnityReader.MAIN + game.save_pointer, holder)
     if battle:
         fighters = [0] * 30
-        for index, mon, maximum, hp in battle:
+        for index, mon, maximum, hp, *slots in battle:
             source, core, fighters[index] = thing(b'PokemonParam', 0x30), thing(b'CORE_PARAM', 0x40), thing(b'BTL_POKEPARAM', 0x30)
-            put(source + 0x10, raw(mon[:NX_STORED]))
+            put(source + 0x10, raw(mon[:NX_STORED]), raw(mon[NX_STORED:]))
             put(core + 0x10, source)
             data(core + 0x20, struct.pack('<4H', 1, 0, maximum, hp))
             put(fighters[index] + 0x10, core)
+            if slots:  # A list of four, each with the move one object further.
+                chain = []
+                for move, pp, most in [*slots[0], (0, 0, 0), (0, 0, 0), (0, 0, 0)][:4]:
+                    outer, inner = thing(b'SLOT', 0x30), thing(b'MOVE', 0x30)
+                    data(inner + 0x10, struct.pack('<I2B', move, pp, most))
+                    put(outer + 0x10, inner)
+                    chain.append(outer)
+                put(core + 0x28, array(b'SLOT', chain))
         group, side = thing(b'POKECON', 0x40), thing(b'BattleEnv', 0x40)
         module, process = thing(b'MainModule', 0x140), thing(b'BattleProc', 0x40)
         put(group + 0x20, array(b'BTL_POKEPARAM', fighters))

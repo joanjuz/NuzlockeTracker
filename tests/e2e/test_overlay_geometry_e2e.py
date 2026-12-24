@@ -77,6 +77,8 @@ class OverlayGeometryBrowserTests(unittest.TestCase):
                                     level=50, gender=0, shiny=False, dead=False)
                                 for n in range(1, 7)],
                       'death_count': 1, 'graveyard': [], 'graveyard_total': 0,
+                      'battle': {side: [dict(name='Pikachu', level=50, types=['Eléctrico'], hp_percent=60, image_rev='small',
+                                             moves=[dict(name='Rayo', type='Eléctrico')])] for side in ('mine', 'rival')},
                       'stats': {'captures': 6, 'alive': 5, 'deaths': 1, 'missed': 0}}
         self.context = self.browser.new_context(viewport={'width': 1280, 'height': 720})
         self.page = self.context.new_page()
@@ -119,12 +121,12 @@ class OverlayGeometryBrowserTests(unittest.TestCase):
 
     def bounds(self):
         return self.page.evaluate("""() => [...document.querySelectorAll(
-          '#overlay,.overlay-layer,.overlay-slot,.overlay-counter,.overlay-stats,.overlay-graveyard,.grave-card')]
+          '#overlay,.overlay-layer,.overlay-slot,.overlay-counter,.overlay-stats,.overlay-battle,.overlay-graveyard,.grave-card')]
           .map(el => {const r=el.getBoundingClientRect(); return [r.x,r.y,r.width,r.height]})""")
 
     def test_source_geometry_survives_media_content_and_border_changes(self):
         sources = ['layer=all', *('layer=' + layer for layer in
-                   ['sprites', 'names', 'hp', 'items', 'info', 'counter', 'stats']),
+                   ['sprites', 'names', 'hp', 'items', 'info', 'counter', 'stats', 'battle']),
                    *('layer=all&slot=' + str(n) for n in range(1, 7)),
                    'layer=all&slot=3&preset=Geometry']
         for source in sources:
@@ -148,6 +150,7 @@ class OverlayGeometryBrowserTests(unittest.TestCase):
                     self.assertEqual(self.bounds(), expected, (source, label))
                 for mon in self.state['party']:
                     mon.update(present=False, item='', item_id=0, dead=True)
+                self.state['battle'] = None
                 self.state['death_count'] = 99999
                 self.state['stats'].update(captures=99999, alive=0)
                 self.refresh()

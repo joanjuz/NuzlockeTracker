@@ -16,6 +16,7 @@
 .battle-effect.high{background:var(--weak-bg);border-color:var(--red-45)}.battle-effect.low{background:var(--resist-bg)}.battle-effect.none{background:var(--immune-bg)}
 .battle-none{color:var(--muted);margin:14px 0 0}
 .battle-extra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px;align-items:start}
+#battle-log{grid-row:1/span 2}#battle-others:empty,#battle-earlier:empty{display:none}
 .battle-others{list-style:none;margin:0;padding:0;display:grid;gap:14px}.battle-others>li{display:flex;gap:12px;min-width:0}.battle-others>li>div{flex:1;min-width:0}
 .battle-others img{width:56px;height:56px;object-fit:contain;image-rendering:pixelated;flex:0 0 56px}.battle-others .battle-moves{margin-top:8px}.battle-others small{color:var(--muted)}
 .battle-log{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto}
@@ -23,4 +24,4 @@
 .battle-log span{display:inline-block;min-width:44px;margin-right:8px;color:var(--muted);font-size:12px}.battle-log .rival span{color:var(--accent)}
 .battle-learnset{margin-top:18px}.battle-learnset summary{cursor:pointer}
 .battle-live{color:var(--accent)!important}
-@media(max-width:760px){.battle-field,.battle-extra{grid-template-columns:minmax(0,1fr)}.battle-side,.battle-learnset,.battle-extra>div:not(:empty){padding:14px}.battle-who img{width:72px;height:72px;flex-basis:72px}}
+@media(max-width:760px){#battle-log{grid-row:auto}.battle-field,.battle-extra{grid-template-columns:minmax(0,1fr)}.battle-side,.battle-learnset,.battle-extra>div:not(:empty){padding:14px}.battle-who img{width:72px;height:72px;flex-basis:72px}}

@@ -74,6 +74,9 @@ DEFAULT: dict[str, Any] = {
     'graveyard_layout': 'custom', 'graveyard_gap': 16,
     'stats_show_captures': True, 'stats_show_deaths': True, 'stats_show_alive': True,
     'stats_show_missed': True, 'stats_direction': 'row', 'stats_size': 20,
+    # Combate en curso (fuente aparte).
+    'battle_size': 20, 'battle_show_mine': False, 'battle_show_sprite': True, 'battle_show_types': True,
+    'battle_show_hp': True, 'battle_show_moves': True,
     # Avisos de capturas, muertes y etapas (fuente aparte).
     'alerts_show_captures': True, 'alerts_show_deaths': True, 'alerts_show_stages': True,
     'alerts_seconds': 6, 'alerts_size': 24, 'alerts_text_color': '#ffffff', 'alerts_font_file': '',
@@ -125,7 +128,7 @@ RANGES: dict[str, tuple[int, int]] = {
     'counter_total': (1, 100), 'counter_icon_size': (12, 256),
     'item_size': (8, 60), 'item_icon_size': (12, 128),
     'graveyard_max': (1, 60), 'graveyard_columns': (1, 12), 'graveyard_sprite_size': (24, 256),
-    'info_size': (8, 60), 'stats_size': (10, 80),
+    'info_size': (8, 60), 'stats_size': (10, 80), 'battle_size': (10, 80),
     'alerts_seconds': (2, 15), 'alerts_size': (12, 80),
     **{key: limits for name, limits in {
         'sprite_scale': (25, 300), 'speed': (100, 2000), 'effect_ms': (200, 5000),

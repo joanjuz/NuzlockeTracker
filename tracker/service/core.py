@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .. import diaglog
 from ..battle_log import BattleLog
+from ..rival_notes import RivalNotes
 from ..catalog import Catalog
 from ..game_data import GameDataManager
 from ..level_caps_auto import LevelCapsAuto
@@ -110,6 +111,8 @@ class TrackerService(StateStoreMixin, EnrichmentMixin, ConnectionMixin, PollingM
         # Optional automatic stage advance: its switch lives in its own file, not in the stage list.
         self.level_caps_auto=LevelCapsAuto(self.output.with_name(self.output.stem+suffix+'-level-caps-auto.json'))
         # Saved virtual teams are local to this run and game; they are never part of the snapshot.
+        if getattr(self,'rival_notes',None) is not None:self.rival_notes.close()
+        self.rival_notes=RivalNotes(self.output.with_name(self.output.stem+suffix+'-rivals.json'))
         self.virtual_teams=VirtualTeamStore(self.output.with_name(self.output.stem+suffix+'-virtual-teams.json'),game or self.state['game'],self.output.parent.name)
 
     @staticmethod

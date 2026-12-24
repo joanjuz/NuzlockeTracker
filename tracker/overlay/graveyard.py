@@ -10,6 +10,7 @@ import copy
 import hashlib
 import hmac
 import re
+from collections.abc import Callable
 from typing import Any
 
 from .alerts import recent_events
@@ -50,6 +51,7 @@ def run_stats(progress: Any, party_public: list[dict[str, Any]]) -> dict[str, in
 class GraveyardMixin:
     _rev_key: bytes
     service: Any
+    _battle_entry_for: Callable[[Any, str], dict[str, Any] | None]  # BattleSourceMixin
 
     def _grave_rev(self, key: str) -> str:
         return hmac.new(self._rev_key, key.encode('utf-8'), hashlib.sha256).hexdigest()[:12]
@@ -74,7 +76,13 @@ class GraveyardMixin:
         for _, key, mon in self._progress_records(limit=0):
             if self._grave_rev(key) == rev:
                 return mon
-        return self._recent_capture(rev)
+        return self._recent_capture(rev) or self._fighting(rev)
+
+    def _fighting(self, rev: str) -> dict[str, Any] | None:
+        if hasattr(self.service, 'condition') and hasattr(self.service, 'state'):
+            with self.service.condition:
+                return self._battle_entry_for(self.service.state.get('battle'), rev)
+        return self._battle_entry_for(self.service.snapshot().get('battle'), rev)
 
     def _recent_capture(self, rev: str) -> dict[str, Any] | None:
         """A Pokémon shown right now by the alerts source."""

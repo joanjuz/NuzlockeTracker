@@ -23,7 +23,7 @@ MANIFEST = 'copia.json'
 KINDS = ('auto', 'manual', 'restaurar', 'eliminar')
 COPY_ID = re.compile(r'(\d{8}-\d{6})(?:-(\d{1,3}))?-(' + '|'.join(KINDS) + ')')
 # An allowlist: a new file with credentials can never end up in a copy by accident.
-FILES = re.compile(r'(?:state|state(?:-[a-z0-9-]+)?-(?:progress|virtual-teams|level-caps-source|level-caps-auto)'
+FILES = re.compile(r'(?:state|state(?:-[a-z0-9-]+)?-(?:progress|virtual-teams|level-caps-source|level-caps-auto|rivals)'
                    r'|session-profile|run-profile|obs-overlay|obs-presets|pk3ds-templates|definitive-game-data|rom-data)\.json')
 PROGRESS = re.compile(r'state(?:-[a-z0-9-]+)?-progress\.json')
 # Rewritten while playing; on their own they do not justify another copy.

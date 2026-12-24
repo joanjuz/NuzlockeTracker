@@ -278,6 +278,19 @@ class DemoBrowserTests(unittest.TestCase):
         section.locator('button').first.click()
         expect(self.page.locator('#move-content h2')).to_have_text(section.locator('strong').first.text_content() or '-')
 
+    def obs_battle_source(self) -> None:
+        page = self.context.new_page()
+        try:
+            page.goto(self.page.url.split('#')[0].rstrip('/') + '/overlay?layer=battle')
+            expect(page.locator('.battle-name')).to_have_text('Gyarados')
+            expect(page.locator('.battle-move')).to_have_text(['Danza Dragón', 'Cascada'])
+            page.wait_for_function("() => document.querySelector('.battle-picture img')?.naturalWidth > 0")
+            page.screenshot(path=str(ARTIFACTS / 'obs_battle.png'), omit_background=True)
+            self.page.evaluate("command({action:'demo',scenario:'normal'})")
+            expect(page.locator('.battle-mon')).to_have_count(0)
+        finally:
+            page.close()
+
     def test_battle_tab_shows_both_sides_and_the_moves_seen(self) -> None:
         self.open_tracker()
         self.open_tab('battle')
@@ -298,6 +311,11 @@ class DemoBrowserTests(unittest.TestCase):
             for width in (1280, 390):
                 self.page.set_viewport_size({'width': width, 'height': 800})
                 self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth-innerWidth'), 0)
+            self.page.evaluate("command({action:'demo',scenario:'normal'})")
+            expect(self.page.locator('#battle-field')).to_be_hidden()
+            self.page.evaluate("command({action:'demo',scenario:'battle'})")
+            expect(self.page.locator('#battle-earlier li').first).to_contain_text('Cascada')
+            self.obs_battle_source()
         finally:
             self.page.evaluate("command({action:'demo',scenario:'normal'})")
         expect(self.page.locator('#battle-field')).to_be_hidden()

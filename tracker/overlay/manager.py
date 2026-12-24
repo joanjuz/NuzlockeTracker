@@ -24,10 +24,11 @@ from .graveyard import GraveyardMixin, graveyard_records, run_stats
 from .presets import (BUNDLE_FORMAT, BUNDLE_SCHEMA, EXPORT_BUDGET, MAX_PRESETS, PresetStore, b64,
                       valid_preset_name)
 from .alerts import AlertsMixin, recent_events
+from .battle import BattleSourceMixin
 from .settings import DEFAULT, FONT_KEYS, validated_settings
 
 
-class OverlayManager(AssetsMixin, GraveyardMixin, AlertsMixin):
+class OverlayManager(AssetsMixin, GraveyardMixin, AlertsMixin, BattleSourceMixin):
     def __init__(self, service, runtime, layout, custom_dir=None):
         self.service = service
         self.runtime = Path(runtime)
@@ -245,6 +246,7 @@ class OverlayManager(AssetsMixin, GraveyardMixin, AlertsMixin):
                     'stale': original.get('stale', True),
                     'game': original.get('game'),
                     'revision': original.get('revision', 0),
+                    'battle': self._battle_public(original.get('battle'), original.get('party') or []),
                 }
         else:
             snap = self.service.snapshot()
@@ -254,7 +256,8 @@ class OverlayManager(AssetsMixin, GraveyardMixin, AlertsMixin):
             state = {'party': snap.get('party') or [], 'deaths': list(progress.get('deaths') or {}),
                      'death_count': progress.get('death_count'), 'progress_summary': progress,
                      'stale': snap.get('stale', True), 'game': snap.get('game'),
-                     'revision': snap.get('revision', 0)}
+                     'revision': snap.get('revision', 0),
+                     'battle': self._battle_public(snap.get('battle'), snap.get('party') or [])}
         deaths = set(state['deaths'])
         count = state['death_count']
         count = count if type(count) is int and count >= 0 else len(deaths)
@@ -288,4 +291,5 @@ class OverlayManager(AssetsMixin, GraveyardMixin, AlertsMixin):
                 # Fallen right now (revived ones excluded), unlike the cumulative counter.
                 'graveyard_total': len(deaths),
                 'events': alerts + self._test_alerts(),
+                'battle': state['battle'],
                 'stats': run_stats(state['progress_summary'], result)}

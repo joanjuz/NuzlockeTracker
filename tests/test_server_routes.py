@@ -19,7 +19,7 @@ REMOTE_EXACT = {'/overlay', '/overlay.js', '/overlay.css', '/overlay-layout.js',
                 # Added on purpose: death image and slot frame are part of the OBS look.
                 '/overlay/death-image', '/overlay/slot-frame.png',
                 # Alerts layer of the overlay page and the bundled sprite of its test.
-                '/overlay-alerts.js', '/overlay/example.png'}
+                '/overlay-alerts.js', '/overlay-battle.js', '/overlay/example.png'}
 REMOTE_PREFIXES = ('/overlay/media/pokemon_', '/overlay/item/', '/overlay/font/', '/overlay/hp-image/')
 # Added on purpose after the split: OBS graveyard sprites (read-only, by stable id).
 REMOTE_PATTERNS = {r'/overlay/graveyard/([0-9a-f]{12})',

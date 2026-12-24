@@ -13,6 +13,7 @@ from typing import Any
 from tracker.battle_records import GEN4_IDENTITY, GEN4_LENGTH, GEN5_LENGTH, Record, decode_gen4, decode_gen5
 from tracker.process_memory import DiscoveryCancelled, DiscoveryError, WindowsProcess
 
+from .battle_moves import Layout, Slots, find_layout, read_slots
 from .games import GAMES, MultiGame
 from .structures import DS_PARTY, DS_STORED, NX_PARTY, NX_STORED, InvalidPokemon, decode_ds, decode_pk8
 
@@ -30,8 +31,11 @@ class GameReader:
     in_battle = False
     # Both sides of the battle, for the «Combate» tab; None outside a battle or where it is not read.
     battle: dict[str, Any] | None = None
+    # Switch: whether the moves were found in the last battle. No Pokémon data; for the diagnostic.
+    battle_note: dict[str, Any] | None = None
     _battle_over: Battle | None = None
-    _last_hp: tuple[int, ...] = ()
+    _last_saved: tuple[Any, ...] = ()
+    _going = False
 
     def party(self) -> Box:
         raise NotImplementedError
@@ -75,22 +79,45 @@ class GameReader:
 
     def _with_battle_hp(self, party: Box, battle: Battle, health: dict[int, tuple[int, int]]) -> Box:
         """The saved party keeps its HP until the battle ends: show the battle's own."""
-        self.in_battle = False
+        self.in_battle = self._going = False
         if not self._battle_goes_on(party, battle):
             return party
+        self._going = True  # Even when no HP can be used, as with a Pokémon in Dynamax.
         for member in party:
             found = health.get(member['encryption_constant']) if member else None
-            if found and found[1] == member['max_hp']:
-                member['hp'] = found[0]
+            if found and self._same_maximum(member['max_hp'], found[1]):
+                member['hp'], member['max_hp'] = found
                 self.in_battle = True
         return party
 
+    @staticmethod
+    def _same_maximum(saved: int, fighting: int) -> bool:
+        """A level gained during the battle raises it a little; Dynamax, by half at least."""
+        return saved <= fighting <= saved + max(5, saved // 10)
+
+    @staticmethod
+    def _known_moves(member: dict[str, Any]) -> list[tuple[int, int]]:
+        return [(move, pp) for move, pp in zip(member['moves'], member['move_pp']) if move]
+
+    FIRST_RIVAL = 12  # 0-5 the player's, 6-11 an ally's
+
+    def _switch_sides(self, records: list[Record]) -> dict[str, Any] | None:
+        """Who is in the field is not known: the last one to use a move, or the only one there is."""
+        mine = [r for r in records if r['key'][0] < 6]
+        rival = [r for r in records if r['key'][0] >= self.FIRST_RIVAL]
+        if not mine or not rival:
+            return None
+        for side in (mine, rival):
+            if len(side) == 1:
+                side[0]['active'] = True
+        return {'verified': False, 'mine': mine, 'rival': rival}
+
     def _battle_goes_on(self, party: Box, battle: Battle) -> bool:
-        current = tuple(p['hp'] for p in party if p)
+        current = tuple((p['hp'], *p.get('move_pp', ())) for p in party if p)
         # Once the saved party changes the battle is over, even if its records remain.
-        if battle and battle != self._battle_over and self._last_hp and current != self._last_hp:
+        if battle and battle != self._battle_over and self._last_saved and current != self._last_saved:
             self._battle_over = battle
-        self._last_hp = current
+        self._last_saved = current
         return bool(battle) and battle != self._battle_over
 
     def resume(self) -> None:
@@ -208,7 +235,6 @@ class DesmumeReader(GameReader):
     # Label Gen5 leaves on the battle record of each Pokémon, and the fields after it.
     BATTLE_LABEL = b'btl_pokeparam.c\0'
     RECORD = 0x18  # from the label
-    FIRST_RIVAL = 12  # 0-5 the player's, 6-11 an ally's
 
     def _battle_records(self) -> tuple[Battle, dict[int, tuple[int, int]], dict[str, Any] | None]:
         """Who is fighting, (HP, maximum) of the player's Pokémon by personality value, and both sides."""
@@ -293,6 +319,14 @@ class DesmumeReader(GameReader):
     FIELD_SEARCH_SECONDS = 2.0
     _field_at: int | None = None
     _next_field_search = 0.0
+    # During a battle the game works on a copy of the whole team, bench included.
+    _copies: tuple[int, ...] = ()
+    _next_copy_search = 0.0
+    _following: int | None = None
+    # The field and the copy change a moment apart: keep the last good reading meanwhile.
+    HOLD_READINGS = 3
+    _health: dict[int, tuple[int, int]] = {}
+    _held = 0
 
     def _field(self, data: bytes, party: Box) -> tuple[Battle, dict[str, Any]] | None:
         team = {p['encryption_constant']: p for p in party if p}
@@ -339,6 +373,66 @@ class DesmumeReader(GameReader):
                 position = ram.find(pattern, position + 1)
         return None
 
+    def _fighting_copy(self, address: int, party: Box, mine: list[Record]) -> dict[int, tuple[int, int]] | None:
+        """HP by personality value, if the copy is of this team and agrees with who is in the field."""
+        try:
+            copy = [p for p in self._parse_party(self.twice(address - 8, 8 + 6 * self.size)) if p]
+        except ValueError:
+            return None
+        health = {p['encryption_constant']: (p['hp'], p['max_hp']) for p in copy}
+        if health.keys() != {p['encryption_constant'] for p in party if p}:
+            return None
+        known = {p['encryption_constant']: [(m, pp) for m, pp in zip(p['moves'], p['move_pp']) if m] for p in copy}
+        for record in mine:
+            identity = record['identity']
+            if record['transformed'] or identity not in health:
+                continue
+            if health[identity][0] != record['hp'] or known[identity] != [(m, pp) for m, pp, _ in record['moves']]:
+                return None
+        return health
+
+    def _team_health(self, party: Box, mine: list[Record]) -> dict[int, tuple[int, int]]:
+        """Old copies of finished battles stay in memory: only one that follows the field is used."""
+        saved = {p['encryption_constant']: (p['hp'], p['max_hp']) for p in party if p}
+        for _ in range(2):
+            valid = {}
+            for address in self._copies:
+                health = self._fighting_copy(address, party, mine)
+                if health is not None:
+                    valid[address] = health
+            changed = [address for address, health in valid.items() if health != saved]
+            if self._following not in valid:
+                self._following = changed[0] if changed else None
+            if self._following is not None:
+                return valid[self._following]
+            if valid:
+                return saved  # Nothing has happened yet: every copy still says the same.
+            if time.monotonic() < self._next_copy_search:
+                break
+            self._next_copy_search = time.monotonic() + self.FIELD_SEARCH_SECONDS
+            ram = self.read(self.RAM, self.SIZE)
+            self._copies = tuple(address for address in self._candidates(ram) if address != self.party_address)
+        return {}
+
+    def _with_team_copy(self, party: Box) -> Box:
+        """Generation 4: the saved team does not change until the battle ends."""
+        before = self._last_saved
+        field = self._read_field(party)
+        going = self._battle_goes_on(party, field[0] if field else ())
+        self.battle = field[1] if going and field else None
+        health = self._team_health(party, field[1]['mine']) if going and field else {}
+        self._held = 0 if health else self._held + 1
+        if health:
+            self._health = health
+        elif self._held > self.HOLD_READINGS or before and before != self._last_saved:
+            self._health, self._following = {}, None
+        self.in_battle = bool(self._health)
+        for member in party:
+            found = self._health.get(member['encryption_constant']) if member else None
+            if member and found:
+                member['hp'], member['max_hp'] = found
+        return party
+
     def party(self) -> Box:
         party = self._saved_party()
         if self.game.generation == 5:
@@ -346,9 +440,7 @@ class DesmumeReader(GameReader):
             self._with_battle_hp(party, everyone, health)
             self.battle = sides if self.in_battle else None
         else:
-            # The saved team does not change until the battle ends.
-            field = self._read_field(party)
-            self.battle = field[1] if self._battle_goes_on(party, field[0] if field else ()) and field else None
+            self._with_team_copy(party)
         return party
 
     def _saved_party(self) -> Box:
@@ -384,6 +476,7 @@ class RyujinxReader(GameReader):
     BATTLE_STRIDE = 0x7A0
     BATTLE_AREA = (0x8F800000, 0x90800000)
     BATTLE_SEARCH_SECONDS = 5.0
+    _layout: Layout | None = None
 
     def __init__(self, game: MultiGame, process: Any, cancel: Cancel = None) -> None:
         self.game, self.process, self.cancel = game, process, cancel
@@ -422,14 +515,36 @@ class RyujinxReader(GameReader):
         party: Box = [decode_pk8(data[i * NX_PARTY:(i + 1) * NX_PARTY], i + 1, self.game.max_species) for i in range(count)]
         if not all(party):
             raise ValueError('Equipo incompleto.')
-        return self._with_battle_hp(party + [None] * (6 - count), *self._battle_records(party))
+        saved = {p['encryption_constant']: self._known_moves(p) for p in party if p}
+        everyone, health = self._battle_records(party)
+        party = self._with_battle_hp(party + [None] * (6 - count), everyone, health)
+        self.battle = self._sides(everyone, saved) if self._going else None
+        return party
+
+    def _sides(self, everyone: Battle, saved: dict[int, list[tuple[int, int]]]) -> dict[str, Any] | None:
+        try:
+            rows = [(identity, self.read(at, self.BATTLE_STRIDE)) for at, identity in everyone]
+        except DiscoveryError:
+            return None
+        if self._layout is None:
+            self._layout = find_layout([(raw, saved[identity]) for identity, raw in rows if raw[21] < 6 and identity in saved])
+            self.battle_note = {'moves_found': self._layout is not None, 'layout': self._layout and list(self._layout)}
+        if self._layout is None:
+            return None
+        records = []
+        for identity, raw in rows:
+            slots = read_slots(raw, self._layout)
+            species, maximum, hp = struct.unpack_from('<3H', raw, 8)
+            if slots:
+                records.append(_switch_record((raw[21], identity), species, 0, raw[20], hp, maximum, slots))
+        return self._switch_sides(records)
 
     def _battle_table(self, address: int, identities: set[int]) -> tuple[Battle, dict[int, tuple[int, int]]]:
         everyone, health = [], {}
         for index in range(24):
             at = address + index * self.BATTLE_STRIDE
             identity, _, species, maximum, hp, *_, number = struct.unpack('<2I6HBB', self.read(at, 22))
-            if number != index or not 0 < species <= self.game.max_species or not 0 < maximum <= 999 or hp > maximum:
+            if number != index or not 0 < species <= self.game.max_species or not 0 < maximum <= 1999 or hp > maximum:
                 continue
             everyone.append((at, identity))
             if index < 6 and identity in identities:
@@ -537,10 +652,114 @@ class UnityReader(GameReader):
         members = [p for p in party if p]
         if not members:
             raise ValueError('Equipo no disponible.')
-        return self._with_battle_hp(members + [None] * (6 - len(members)), *self._battle_records())
+        saved = {p['encryption_constant']: self._known_moves(p) for p in members}
+        party = self._with_battle_hp(members + [None] * (6 - len(members)), *self._battle_records())
+        self.battle = self._sides(saved) if self._going else None
+        return party
+
+    # The moves hang from the battle object of each Pokémon, in a list of four. Which
+    # field leads to it is worked out once per connection, from the player's own moves.
+    SEARCH_SECONDS = 5.0
+    FIELDS = range(0x10, 0x100, 8)
+    ELEMENT = 0x20  # bytes kept of each element of the list
+    _path: tuple[tuple[int, ...], int | None, Layout] | None = None
+    _next_path_search = 0.0
+
+    def _class_name(self, address: int) -> str:
+        try:
+            raw = self.read(self._pointer(self._pointer(address) + 0x10), 48)
+        except (DiscoveryError, ValueError):
+            return ''
+        name = raw.split(b'\0')[0]
+        return name.decode('ascii', 'ignore') if len(name) > 2 and name.isascii() and name.decode('ascii').isprintable() else ''
+
+    def _children(self, address: int) -> list[tuple[int, int, str]]:
+        """(field, object, class name) of every object an object points to."""
+        try:
+            fields = struct.unpack(f'<{len(self.FIELDS)}Q', self.read(address + self.FIELDS.start, 8 * len(self.FIELDS)))
+        except (DiscoveryError, ValueError):
+            return []
+        return [(field, value, name) for field, value in zip(self.FIELDS, fields)
+                if value and value % 8 == 0 and (name := self._class_name(value))]
+
+    def _four(self, array: int, inner: int | None) -> bytes:
+        """The four elements side by side; ``inner`` is the field that leads to the move itself."""
+        if self._pointer(array + 0x18) != 4:
+            raise ValueError('No es una lista de cuatro movimientos.')
+        content = b''
+        for element in struct.unpack('<4Q', self.read(array + 0x20, 32)):
+            if element and inner is not None:
+                element = self._pointer(element + inner)
+            content += self.read(element + 0x10, self.ELEMENT) if element else bytes(self.ELEMENT)
+        return content
+
+    def _moves_of(self, fighter: int) -> Slots | None:
+        assert self._path is not None
+        fields, inner, layout = self._path
+        try:
+            for field in fields:
+                fighter = self._pointer(fighter + field)
+            return read_slots(self._four(fighter, inner), layout)
+        except (DiscoveryError, ValueError):
+            return None
+
+    def _find_path(self, mine: list[tuple[int, list[tuple[int, int]]]]) -> None:
+        if not mine or time.monotonic() < self._next_path_search:
+            return
+        self._next_path_search = time.monotonic() + self.SEARCH_SECONDS
+        fighter, moves = max(mine, key=lambda row: len(row[1]))
+        names: set[str] = set()
+        near = [((field,), child, name) for field, child, name in self._children(fighter)]
+        far = [((*path, field), child, name) for path, parent, _ in near for field, child, name in self._children(parent)]
+        for path, child, name in near + far:
+            names.add(name)
+            if not name.endswith('[]'):
+                continue
+            try:
+                first = self._pointer(child + 0x20)
+                for inner in (None, *(field for field, _, _ in self._children(first) if field < 0x40)):
+                    layout = find_layout([(self._four(child, inner), moves)], range(self.ELEMENT, self.ELEMENT + 1))
+                    if layout is None:
+                        continue
+                    self._path = path, inner, layout
+                    if all([move for move, _, _ in self._moves_of(other) or ()] == [move for move, _ in known] for other, known in mine):
+                        self.battle_note = {'moves_found': True, 'path': [*path, inner, *layout]}
+                        return
+                    self._path = None
+            except (DiscoveryError, ValueError):
+                continue
+        self.battle_note = {'moves_found': False, 'classes': sorted(names)[:40]}
+
+    def _sides(self, saved: dict[int, list[tuple[int, int]]]) -> dict[str, Any] | None:
+        records, mine = [], []
+        for index, fighter, source in self._fighters:
+            try:
+                raw = b''.join(self.read(self._pointer(source + field) + 0x20, size)
+                               for field, size in ((0x10, NX_STORED), (0x18, NX_PARTY - NX_STORED)))
+                member = decode_pk8(raw, 1, self.game.max_species)
+                shown = struct.unpack('<4H', self.read(self._pointer(fighter + 0x10) + 0x20, 8))
+            except (DiscoveryError, ValueError):
+                continue
+            if member is None:
+                continue
+            records.append((index, fighter, member, shown))
+            if index < 6 and member['encryption_constant'] in saved:
+                mine.append((fighter, saved[member['encryption_constant']]))
+        if self._path is None:
+            self._find_path(mine)
+        if self._path is None:
+            return None
+        found = []
+        for index, fighter, member, (species, _, maximum, hp) in records:
+            slots = self._moves_of(fighter)
+            if slots is None:
+                continue
+            found.append(_switch_record((index, member['encryption_constant']), species, member['form'], member['level'], hp, maximum, slots))
+        return self._switch_sides(found)
 
     def _battle_records(self) -> tuple[Battle, dict[int, tuple[int, int]]]:
         everyone, health = [], {}
+        self._fighters: list[tuple[int, int, int]] = []
         try:
             if not self.game.battle_pointer:
                 return (), {}
@@ -557,9 +776,11 @@ class UnityReader(GameReader):
                 species, _, maximum, hp = struct.unpack('<4H', self.read(core + 0x20, 8))
                 if not species:
                     continue
-                stored = self._pointer(self._pointer(core + 0x10) + 0x10)
+                source = self._pointer(core + 0x10)
+                stored = self._pointer(source + 0x10)
                 identity = struct.unpack('<I', self.read(stored + 0x20, 4))[0]
                 everyone.append((address, identity))
+                self._fighters.append((index, address, source))
                 if index < 6 and 0 < maximum <= 999 and hp <= maximum:
                     health[identity] = (hp, maximum)
         except (DiscoveryError, ValueError):
@@ -584,6 +805,13 @@ class UnityReader(GameReader):
         if damaged > MAX_DAMAGED:
             raise ValueError(f'La caja {number} no contiene datos válidos.')
         return members, damaged
+
+
+def _switch_record(key: tuple[int, int], species: int, form: int, level: int, hp: int, maximum: int, slots: Slots) -> Record:
+    # Types are the ones of the species: the place of a type changed in battle is not known.
+    # Nor is the maximum PP certain: without it, only drops that are seen count as used moves.
+    return {'key': key, 'identity': key[1], 'species_id': species, 'form': form, 'level': level, 'hp': hp, 'max_hp': maximum,
+            'types': None, 'stages': {}, 'active': False, 'moves': [(move, pp, None) for move, pp, _ in slots]}
 
 
 READERS: dict[str, type[GameReader]] = {'ds': DesmumeReader, 'switch': RyujinxReader}
